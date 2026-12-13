@@ -13,4 +13,5 @@ class Order extends Model
     protected $casts = ['total' => 'decimal:2'];
 
     public function items() { return $this->hasMany(OrderItem::class); }
+    public function payments() { return $this->hasMany(PaymentTransaction::class); }
 }

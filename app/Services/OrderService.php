@@ -65,7 +65,8 @@ class OrderService
             // Only one request can move an order out of "pending".
             $query = Order::whereKey($id)->where('status', 'pending');
             if ($to === 'cancelled') {
-                $query->where('payment_status', 'unpaid');
+                $query->where('payment_status', 'unpaid')
+                    ->whereDoesntHave('payments', fn ($p) => $p->where('status', 'pending'));
             }
             if (! $query->update(['status' => $to])) {
                 throw ValidationException::withMessages(['status' => 'This order can no longer be changed.']);
