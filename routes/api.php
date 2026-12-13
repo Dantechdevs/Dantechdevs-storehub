@@ -1,6 +1,7 @@
 <?php
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Middleware\SetTenant;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,16 @@ Route::prefix('v1')->group(function () {
         Route::middleware(SetTenant::class)->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
+
+            Route::controller(InventoryController::class)->group(function () {
+                Route::get('locations', 'locations');
+                Route::post('locations', 'storeLocation');
+                Route::get('inventory', 'index');
+                Route::post('inventory/receive', 'receive');
+                Route::post('inventory/adjust', 'adjust');
+                Route::put('inventory/{id}/reorder-level', 'reorderLevel');
+                Route::get('inventory/{id}/movements', 'movements');
+            });
         });
     });
 });
