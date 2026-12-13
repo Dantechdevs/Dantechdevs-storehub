@@ -1,0 +1,90 @@
+<?php
+namespace App\Services;
+
+use App\Models\Business;
+use App\Models\Order;
+use App\Models\OrderStatusHistory;
+use App\Models\Product;
+use App\Support\Tenant;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class OrderService
+{
+    public function __construct(private StockService $stock) {}
+
+    /** A repeated idempotency key returns the first order and takes no more stock. */
+    public function create(array $data, string $key, int $userId): Order
+    {
+        if ($existing = Order::where('idempotency_key', $key)->first()) {
+            return $existing->load('items');
+        }
+
+        try {
+            return DB::transaction(function () use ($data, $key, $userId) {
+                $order = Order::create([
+                    'customer_id' => $data['customer_id'] ?? null,
+                    'location_id' => $data['location_id'],
+                    'delivery_address' => $data['delivery_address'] ?? null,
+                    'order_number' => 'ORD-'.Str::upper(Str::random(10)),
+                    'idempotency_key' => $key,
+                    'currency_code' => Business::findOrFail(Tenant::id())->currency_code,
+                ]);
+
+                $cents = 0;
+                // Fixed product order avoids deadlocks between two large orders.
+                foreach (collect($data['items'])->sortBy('product_id') as $item) {
+                    $product = Product::findOrFail($item['product_id']);
+                    $line = (int) round($product->selling_price * 100) * $item['quantity'];
+                    $this->stock->move($order->location_id, $product->id, -$item['quantity'],
+                        'sale', $userId, $order->order_number);
+                    $order->items()->create([
+                        'product_id' => $product->id, 'name' => $product->name,
+                        'unit_price' => $product->selling_price, 'quantity' => $item['quantity'],
+                        'line_total' => number_format($line / 100, 2, '.', ''),
+                    ]);
+                    $cents += $line;
+                }
+                $order->update(['total' => number_format($cents / 100, 2, '.', '')]);
+                $this->log($order->id, 'pending', $userId);
+
+                return $order->refresh()->load('items');
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            return Order::where('idempotency_key', $key)->firstOrFail()->load('items');
+        }
+    }
+
+    public function changeStatus(int $id, string $to, int $userId): Order
+    {
+        return DB::transaction(function () use ($id, $to, $userId) {
+            $order = Order::with('items')->findOrFail($id);
+
+            // Only one request can move an order out of "pending".
+            $query = Order::whereKey($id)->where('status', 'pending');
+            if ($to === 'cancelled') {
+                $query->where('payment_status', 'unpaid');
+            }
+            if (! $query->update(['status' => $to])) {
+                throw ValidationException::withMessages(['status' => 'This order can no longer be changed.']);
+            }
+
+            if ($to === 'cancelled') {
+                foreach ($order->items->sortBy('product_id') as $item) {
+                    $this->stock->move($order->location_id, $item->product_id, $item->quantity,
+                        'return', $userId, $order->order_number);
+                }
+            }
+            $this->log($id, $to, $userId);
+
+            return $order->refresh();
+        });
+    }
+
+    private function log(int $orderId, string $status, int $userId): void
+    {
+        OrderStatusHistory::create(['order_id' => $orderId, 'status' => $status, 'user_id' => $userId]);
+    }
+}

@@ -2,6 +2,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Middleware\SetTenant;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,16 @@ Route::prefix('v1')->group(function () {
         Route::middleware(SetTenant::class)->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
+
+            Route::controller(OrderController::class)->group(function () {
+                Route::get('customers', 'customers');
+                Route::post('customers', 'storeCustomer');
+                Route::get('orders', 'index');
+                Route::post('orders', 'store');
+                Route::get('orders/{id}', 'show');
+                Route::post('orders/{id}/complete', 'complete');
+                Route::post('orders/{id}/cancel', 'cancel');
+            });
 
             Route::controller(InventoryController::class)->group(function () {
                 Route::get('locations', 'locations');
