@@ -5,6 +5,18 @@
 Frontend of Dantechdevs StoreHub, a multi-tenant e-commerce SaaS platform (Kenya first, then Africa).
 The backend is a **separate Laravel + MySQL REST API**; this repository contains the frontend only.
 
+## Screenshots
+
+![Homepage](docs/screenshots/home.jpg)
+
+| Register | Log in |
+| --- | --- |
+| ![Register page](docs/screenshots/register.jpg) | ![Login page](docs/screenshots/login.jpg) |
+
+<img src="docs/screenshots/home-phone.jpg" alt="Homepage on a phone" width="300">
+
+Dashboard figures shown on the homepage are sample data.
+
 ## Status
 
 | Area | State |
