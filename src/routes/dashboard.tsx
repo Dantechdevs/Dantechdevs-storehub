@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { FormNotice } from "@/components/site/FormNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -129,6 +130,8 @@ function DashboardPage() {
                 <FormNotice state={state} />
               </div>
             </form>
+
+            <SalesPanel products={data.products} orders={data.orders} onChange={load} />
 
             <div className="grid gap-4 md:grid-cols-2">
               <section className={card}>
