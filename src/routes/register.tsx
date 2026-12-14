@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
 import { AuthShell } from "@/components/site/AuthShell";
@@ -29,6 +29,7 @@ const fields = [
 type FieldKey = (typeof fields)[number]["key"];
 
 function RegisterPage() {
+  const navigate = useNavigate();
   const { state, fieldErrors, submit, isSubmitting } = useApiSubmit();
   const [form, setForm] = useState<Record<FieldKey, string>>({
     name: "",
@@ -45,7 +46,8 @@ function RegisterPage() {
     const differs = form.password !== form.password_confirmation;
     setMismatch(differs);
     if (differs) return;
-    await submit(() => authService.register(form), "Your account has been created.");
+    const session = await submit(() => authService.register(form), "Your account has been created.");
+    if (session) await navigate({ to: "/dashboard" });
   }
 
   return (

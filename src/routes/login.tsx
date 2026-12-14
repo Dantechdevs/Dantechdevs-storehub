@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
 import { AuthShell } from "@/components/site/AuthShell";
@@ -16,13 +16,15 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const navigate = useNavigate();
   const { state, submit, isSubmitting } = useApiSubmit();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    await submit(() => authService.login({ email, password }), "You are logged in.");
+    const session = await submit(() => authService.login({ email, password }), "You are logged in.");
+    if (session) await navigate({ to: "/dashboard" });
   }
 
   return (

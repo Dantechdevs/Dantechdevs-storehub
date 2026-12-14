@@ -24,7 +24,8 @@ Dashboard figures shown on the homepage are sample data.
 | Public website (Phase 1) | Built |
 | Login and register | Connected to the Laravel API |
 | API service layer | Products, categories, inventory, customers, orders, M-Pesa and subscriptions match the backend |
-| Dashboards, onboarding, storefront | Not built |
+| Business dashboard | Basic: totals, add product, latest products and orders |
+| Other dashboards, onboarding, storefront | Not built |
 
 Backend: the `main` branch of this repository. This code lives on the `frontend` branch. **Never merge the two.**
 
