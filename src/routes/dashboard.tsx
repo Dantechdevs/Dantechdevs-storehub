@@ -1,4 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Bot, CircleCheck, Coins, LogOut, ShoppingBag, ShoppingCart, Users } from "lucide-react";
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
@@ -20,6 +22,7 @@ import {
   type Product,
 } from "@/lib/api";
 import { pageMeta } from "@/lib/seo";
+import "@/components/superadmin/superadmin.css";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: pageMeta("Dashboard", "Your StoreHub business dashboard.") }),
@@ -29,6 +32,9 @@ export const Route = createFileRoute("/dashboard")({
 interface Overview {
   products: Product[];
   orders: Order[];
+  month: Order[];
+  partial: boolean;
+  low: { id: number | string; product_id: number | string; quantity: number }[];
   totals: [string, number][];
 }
 
@@ -48,8 +54,19 @@ function DashboardPage() {
         customerService.list(),
         inventoryService.lowStock(),
       ]);
+      // Orders arrive newest first: page back to the start of the month, at most 5 pages.
+      const start = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      const month = [...orders.data];
+      let pageNo = 1;
+      const older = () => new Date(month.at(-1)?.created_at ?? 0) < start;
+      while (pageNo < Math.min(orders.meta.last_page, 5) && !older()) {
+        month.push(...(await orderService.list({ page: ++pageNo })).data);
+      }
       setError("");
       setData({
+        month: month.filter((o) => new Date(o.created_at) >= start),
+        partial: pageNo < orders.meta.last_page && !older(),
+        low: low.data,
         products: products.data,
         orders: orders.data,
         totals: [
@@ -89,33 +106,135 @@ function DashboardPage() {
     }
   }
 
-  const card = "rounded-xl border bg-card p-5 shadow-card";
+  const [notice, setNotice] = useState("");
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const soon = (name: string) => setNotice(`${name} isn’t built yet.`);
+  const paid = (data?.month ?? []).filter((o) => o.payment_status === "paid" && o.status !== "cancelled");
+  const sum = (list: Order[]) => list.reduce((t, o) => t + Number(o.total), 0);
+  const money = (n: number) => `KSh ${n.toLocaleString("en-KE")}${data?.partial ? "+" : ""}`;
+  const today = paid.filter((o) => new Date(o.created_at).toDateString() === new Date().toDateString());
+  const weeks = [1, 2, 3, 4, 5].map((w) => ({
+    week: `Week ${w}`,
+    sales: sum(paid.filter((o) => Math.ceil(new Date(o.created_at).getDate() / 7) === w)),
+  }));
+  const total = (name: string) => data?.totals.find(([l]) => l === name)?.[1].toLocaleString() ?? "…";
+  const nameOf = (id: number | string) => data?.products.find((p) => p.id === id)?.name ?? `Product #${id}`;
+  const stats = [
+    ["Today’s sales", data ? money(sum(today)) : "…", ShoppingCart, "blue"],
+    ["Monthly sales", data ? money(sum(paid)) : "…", ShoppingBag, "green"],
+    ["Total orders", total("Orders"), Coins, "violet"],
+    ["Total customers", total("Customers"), Users, "teal"],
+  ] as const;
+  const menu: [string, string?][] = [
+    ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Customers", "tools"], ["Inventory", "tools"],
+    ["Marketing"], ["AI tools"], ["Reports"], ["Team"], ["Subscription"], ["Settings"],
+  ];
+  const sample = <span className="tag">Sample data</span>;
+  const methods = [
+    { name: "M-Pesa", value: 68, color: "var(--sa-teal)" },
+    { name: "Card", value: 18, color: "var(--sa-orange)" },
+    { name: "Bank transfer", value: 14, color: "var(--sa-blue)" },
+  ];
+  const top = [["Ladies fashion dress", "125 sold"], ["Fashion sneakers", "98 sold"], ["Handbag deluxe", "87 sold"]];
+  const activity = [8, 11, 14, 13, 17, 20, 19, 24, 27, 30].map((n, i) => ({ i, n }));
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="flex items-center justify-between bg-navy px-6 py-4 text-white">
-        <strong className="text-lg">StoreHub</strong>
-        <Button variant="secondary" onClick={() => void logOut()}>
-          Log out
-        </Button>
-      </header>
-      <main className="mx-auto max-w-5xl space-y-6 p-6">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-        {!data && !error ? <p role="status">Loading…</p> : null}
-        {data ? (
-          <>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              {data.totals.map(([label, value]) => (
-                <div key={label} className={card}>
-                  <p className="text-sm text-muted-foreground">{label}</p>
-                  <p className="text-3xl font-bold">{value}</p>
-                </div>
-              ))}
+    <div className="sa">
+      <aside>
+        <div className="brand">Dantechdevs StoreHub</div>
+        <button className="nav on">Dashboard</button>
+        {menu.map(([label, target]) => (
+          <button key={label} className="nav" onClick={() => (target ? jump(target) : soon(label))}>
+            {label}
+          </button>
+        ))}
+        <button className="nav mt-auto" onClick={() => void logOut()}><LogOut size={18} /> Log out</button>
+      </aside>
+      <main>
+        <div className="row">
+          <div>
+            <h1>Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}! 👋</h1>
+            <p className="muted">Grow your business with StoreHub.</p>
+          </div>
+          <button className="md:hidden" onClick={() => void logOut()}>Log out</button>
+        </div>
+        {error ? <p role="alert" className="suspended">{error}</p> : null}
+        {notice ? <p role="status" className="card">{notice}</p> : null}
+        <div className="stats">
+          {stats.map(([label, value, Icon, color]) => (
+            <div key={label} className="stat" style={{ "--c": `var(--sa-${color})` } as React.CSSProperties}>
+              <span className="icon"><Icon size={24} /></span>
+              <div>{label}<strong>{value}</strong></div>
             </div>
-
-            <form onSubmit={addProduct} className={`${card} grid gap-3 sm:grid-cols-4`}>
-              <h2 className="font-semibold sm:col-span-4">Add a product</h2>
+          ))}
+        </div>
+        <div className="low">
+          <section className="card">
+            <h2>Sales this month</h2>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={weeks}>
+                <XAxis dataKey="week" /><YAxis width={45} /><Tooltip />
+                <Bar dataKey="sales" name="Sales (KSh)" fill="var(--sa-blue)" radius={4} />
+              </BarChart>
+            </ResponsiveContainer>
+          </section>
+          <section className="card" id="orders">
+            <h2>Recent orders</h2>
+            {data?.orders.slice(0, 5).map((o) => (
+              <p key={o.id} className="row">
+                <span>{o.order_number}</span>
+                <span>{o.currency_code} {o.total}</span>
+                <span className="tag">{o.status === "cancelled" ? "cancelled" : o.payment_status}</span>
+              </p>
+            ))}
+            {data && data.orders.length === 0 ? <p className="muted">No orders yet. Record a sale below.</p> : null}
+          </section>
+          <section className="ai">
+            <Bot size={56} />
+            <strong>AI Business Assistant</strong>
+            <p>Ask me anything about your business.</p>
+            <button onClick={() => soon("AI chat")}>Start chat</button>
+          </section>
+        </div>
+        <div className="stats">
+          <section className="card">
+            <h2>Low stock alerts</h2>
+            {data?.low.slice(0, 5).map((l) => (
+              <p key={l.id} className="row"><span>{nameOf(l.product_id)}</span><span className="suspended">Stock: {l.quantity}</span></p>
+            ))}
+            {data && data.low.length === 0 ? <p className="muted">Nothing is running low.</p> : null}
+          </section>
+          <section className="card">
+            <h2>Top-selling products {sample}</h2>
+            {top.map(([name, sold]) => <p key={name} className="row"><span>{name}</span><span className="muted">{sold}</span></p>)}
+          </section>
+          <section className="card">
+            <h2>Payment methods {sample}</h2>
+            <ResponsiveContainer width="100%" height={110}>
+              <PieChart>
+                <Pie data={methods} dataKey="value" nameKey="name" innerRadius={32} outerRadius={52}>
+                  {methods.map((m) => <Cell key={m.name} fill={m.color} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+            {methods.map((m) => <p key={m.name} className="row"><span style={{ color: m.color }}>● {m.name}</span>{m.value}%</p>)}
+          </section>
+          <section className="card">
+            <h2>Customer activity {sample}</h2>
+            <ResponsiveContainer width="100%" height={150}>
+              <BarChart data={activity}><Bar dataKey="n" name="New customers" fill="var(--sa-green)" /><Tooltip /></BarChart>
+            </ResponsiveContainer>
+          </section>
+        </div>
+        <section className="card row">
+          <span className="row"><CircleCheck className="active" /> Your online storefront is where customers will shop.</span>
+          <button onClick={() => soon("The online storefront")}>View store</button>
+        </section>
+        {data ? (
+          <div id="tools" className="space-y-4">
+            <form onSubmit={addProduct} className="card grid gap-3 sm:grid-cols-4">
+              <h2 className="sm:col-span-4">Add a product</h2>
               <Input aria-label="Product name" placeholder="Name" required value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Input aria-label="SKU" placeholder="SKU" required value={form.sku}
@@ -123,41 +242,11 @@ function DashboardPage() {
               <Input aria-label="Selling price" placeholder="Price" type="number" min="0" step="0.01" required
                 value={form.selling_price}
                 onChange={(e) => setForm({ ...form, selling_price: e.target.value })} />
-              <Button type="submit" variant="gradient" disabled={isSubmitting}>
-                Save
-              </Button>
-              <div className="sm:col-span-4">
-                <FormNotice state={state} />
-              </div>
+              <Button type="submit" variant="gradient" disabled={isSubmitting}>Save</Button>
+              <div className="sm:col-span-4"><FormNotice state={state} /></div>
             </form>
-
             <SalesPanel products={data.products} orders={data.orders} onChange={load} />
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <section className={card}>
-                <h2 className="mb-2 font-semibold">Latest products</h2>
-                {data.products.length === 0 ? <p className="text-muted-foreground">No products yet.</p> : null}
-                {data.products.slice(0, 8).map((p) => (
-                  <p key={p.id} className="flex justify-between border-t py-2 text-sm">
-                    <span>{p.name}</span>
-                    <span>{p.selling_price}</span>
-                  </p>
-                ))}
-              </section>
-              <section className={card}>
-                <h2 className="mb-2 font-semibold">Latest orders</h2>
-                {data.orders.length === 0 ? <p className="text-muted-foreground">No orders yet.</p> : null}
-                {data.orders.slice(0, 8).map((o) => (
-                  <p key={o.id} className="flex justify-between gap-2 border-t py-2 text-sm">
-                    <span>{o.order_number}</span>
-                    <span>
-                      {o.currency_code} {o.total} · {o.payment_status}
-                    </span>
-                  </p>
-                ))}
-              </section>
-            </div>
-          </>
+          </div>
         ) : null}
       </main>
     </div>

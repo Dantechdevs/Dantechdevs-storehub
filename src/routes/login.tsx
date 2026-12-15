@@ -24,7 +24,7 @@ function LoginPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const session = await submit(() => authService.login({ email, password }), "You are logged in.");
-    if (session) await navigate({ to: "/dashboard" });
+    if (session) await navigate({ to: session.is_super_admin ? "/superadmin/dashboard" : "/dashboard" });
   }
 
   return (

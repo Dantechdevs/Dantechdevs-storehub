@@ -14,4 +14,6 @@ export { paymentService } from "./services/payments";
 export { subscriptionService } from "./services/subscriptions";
 export { aiService } from "./services/ai";
 export { reportService } from "./services/reports";
+export { superAdminService } from "./services/superadmin";
+export type { PlatformBusiness, PlatformOverview } from "./services/superadmin";
 export { contactService } from "./services/contact";
