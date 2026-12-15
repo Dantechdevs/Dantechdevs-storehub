@@ -30,9 +30,6 @@ $new = [
             'schema' => ['type' => 'object', 'required' => ['phone'], 'properties' => ['phone' => ['type' => 'string']]]]]]])],
     '/subscription/payments/{id}/verify' => ['post' => $op('Ask M-Pesa for the final result of a payment (owner)',
         ['200' => $ok('Payment with its current status'), '403' => $ok('Owner only'), '404' => $ok('Not found')], ['parameters' => $idParam])],
-    '/webhooks/mpesa-subscription/{secret}' => ['post' => $op('Safaricom callback for subscription payments (secret in URL)',
-        ['200' => $ok('Accepted'), '404' => $ok('Wrong secret')],
-        ['parameters' => [['name' => 'secret', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]]], false)],
 ];
 foreach ($new as $path => $ops) { $paths[$prefix.$path] = $ops; }
 $spec['paths'] = $paths;

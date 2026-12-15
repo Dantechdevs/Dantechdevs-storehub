@@ -2053,32 +2053,6 @@
                     }
                 ]
             }
-        },
-        "/webhooks/mpesa-subscription/{secret}": {
-            "post": {
-                "tags": [
-                    "Subscription payments"
-                ],
-                "summary": "Safaricom callback for subscription payments (secret in URL)",
-                "responses": {
-                    "200": {
-                        "description": "Accepted"
-                    },
-                    "404": {
-                        "description": "Wrong secret"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "secret",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ]
-            }
         }
     }
 }
