@@ -739,6 +739,9 @@
                                                 }
                                             }
                                         }
+                                    },
+                                    "coupon_code": {
+                                        "type": "string"
                                     }
                                 },
                                 "required": [
@@ -1320,6 +1323,213 @@
                     },
                     "422": {
                         "description": "Cannot remove yourself"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/coupons": {
+            "get": {
+                "tags": [
+                    "Marketing"
+                ],
+                "summary": "List coupons (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "Page of coupons"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Marketing"
+                ],
+                "summary": "Create a coupon (owner, manager)",
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "value"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "percent",
+                                            "fixed"
+                                        ]
+                                    },
+                                    "value": {
+                                        "type": "number"
+                                    },
+                                    "min_order": {
+                                        "type": "number"
+                                    },
+                                    "max_uses": {
+                                        "type": "integer"
+                                    },
+                                    "starts_at": {
+                                        "type": "string"
+                                    },
+                                    "expires_at": {
+                                        "type": "string"
+                                    },
+                                    "active": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/coupons/check": {
+            "post": {
+                "tags": [
+                    "Marketing"
+                ],
+                "summary": "Preview a coupon against a subtotal without using it",
+                "responses": {
+                    "200": {
+                        "description": "Discount and new total"
+                    },
+                    "422": {
+                        "description": "Coupon not valid"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "code",
+                                    "subtotal"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string"
+                                    },
+                                    "subtotal": {
+                                        "type": "number"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/coupons/{id}": {
+            "patch": {
+                "tags": [
+                    "Marketing"
+                ],
+                "summary": "Update a coupon (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "Updated"
+                    },
+                    "404": {
+                        "description": "Not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [],
+                                "properties": {
+                                    "code": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "percent",
+                                            "fixed"
+                                        ]
+                                    },
+                                    "value": {
+                                        "type": "number"
+                                    },
+                                    "min_order": {
+                                        "type": "number"
+                                    },
+                                    "max_uses": {
+                                        "type": "integer"
+                                    },
+                                    "starts_at": {
+                                        "type": "string"
+                                    },
+                                    "expires_at": {
+                                        "type": "string"
+                                    },
+                                    "active": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Marketing"
+                ],
+                "summary": "Delete an unused coupon (owner, manager)",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "409": {
+                        "description": "Coupon has been used"
                     }
                 },
                 "parameters": [

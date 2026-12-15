@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private CouponService $coupons) {}
 
     /** A repeated idempotency key returns the first order and takes no more stock. */
     public function create(array $data, string $key, int $userId): Order
@@ -47,7 +47,20 @@ class OrderService
                     ]);
                     $cents += $line;
                 }
-                $order->update(['total' => number_format($cents / 100, 2, '.', '')]);
+
+                // The discount is always worked out here, never taken from the client.
+                $discount = 0;
+                $code = null;
+                if (! empty($data['coupon_code'])) {
+                    [$code, $discount] = $this->coupons->redeem($data['coupon_code'], $cents, $order->id);
+                }
+
+                $order->update([
+                    'subtotal' => $this->money($cents),
+                    'discount_total' => $this->money($discount),
+                    'coupon_code' => $code,
+                    'total' => $this->money($cents - $discount),
+                ]);
                 $this->log($order->id, 'pending', $userId);
 
                 return $order->refresh()->load('items');
@@ -77,11 +90,17 @@ class OrderService
                     $this->stock->move($order->location_id, $item->product_id, $item->quantity,
                         'return', $userId, $order->order_number);
                 }
+                $this->coupons->release($id);
             }
             $this->log($id, $to, $userId);
 
             return $order->refresh();
         });
+    }
+
+    private function money(int $cents): string
+    {
+        return number_format($cents / 100, 2, '.', '');
     }
 
     private function log(int $orderId, string $status, int $userId): void

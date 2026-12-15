@@ -46,6 +46,7 @@ class OrderController
             'location_id' => ['required', 'integer', $owned('locations')],
             'customer_id' => ['nullable', 'integer', $owned('customers')],
             'delivery_address' => 'nullable|string|max:255',
+            'coupon_code' => 'nullable|string|max:40',
             'items' => 'required|array|min:1|max:50',
             'items.*.product_id' => ['required', 'integer', 'distinct', $owned('products')],
             'items.*.quantity' => 'required|integer|min:1|max:10000',
@@ -72,8 +73,9 @@ class OrderController
         return ['data' => $orders->changeStatus($id, 'cancelled', $request->user()->id)];
     }
 
+    /** "sales_attendant" is the role the Team page assigns; "sales" is kept for older accounts. */
     private function authorizeSales(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'sales']), 403);
+        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'sales', 'sales_attendant']), 403);
     }
 }

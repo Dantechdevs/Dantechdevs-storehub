@@ -46,7 +46,7 @@ class ProductController
 
     private function authorizeWrite(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory']), 403);
+        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory', 'inventory_officer']), 403);
     }
 
     private function validated(Request $request, ?Product $product = null): array

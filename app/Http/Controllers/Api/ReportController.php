@@ -24,13 +24,17 @@ class ReportController
             ->where('orders.created_at', '>=', $month)
             ->whereNotNull('order_items.cost_price');
 
+        // Each line carries its share of the order's coupon discount, so profit is what was really earned.
+        $lineProfit = '(order_items.unit_price - order_items.cost_price) * order_items.quantity'
+            .' - COALESCE(orders.discount_total * order_items.line_total / NULLIF(orders.subtotal, 0), 0)';
+
         return ['data' => [
             'currency_code' => Business::findOrFail(Tenant::id())->currency_code,
             'today_sales' => $this->money($counted()->where('created_at', '>=', $today)->sum('total')),
             'orders_today' => $counted()->where('created_at', '>=', $today)->count(),
             'month_sales' => $this->money($counted()->where('created_at', '>=', $month)->sum('total')),
-            'month_gross_profit' => $this->money(
-                (clone $profit)->sum(DB::raw('(order_items.unit_price - order_items.cost_price) * order_items.quantity'))),
+            'month_discounts' => $this->money($counted()->where('created_at', '>=', $month)->sum('discount_total')),
+            'month_gross_profit' => $this->money((clone $profit)->sum(DB::raw($lineProfit))),
             // Lines sold before costs were saved; their profit is not included above.
             'items_without_cost' => OrderItem::whereNull('cost_price')->count(),
         ]];
