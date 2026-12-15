@@ -1543,6 +1543,202 @@
                     }
                 ]
             }
+        },
+        "/ai/chat": {
+            "post": {
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Ask the business assistant (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "Reply and usage"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "429": {
+                        "description": "Monthly AI allowance used"
+                    },
+                    "502": {
+                        "description": "AI provider unavailable"
+                    },
+                    "503": {
+                        "description": "AI not configured"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "message"
+                                ],
+                                "properties": {
+                                    "message": {
+                                        "type": "string"
+                                    },
+                                    "history": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "role": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "user",
+                                                        "assistant"
+                                                    ]
+                                                },
+                                                "content": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ai/product-description": {
+            "post": {
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Write a product description (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "Reply and usage"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "429": {
+                        "description": "Monthly AI allowance used"
+                    },
+                    "502": {
+                        "description": "AI provider unavailable"
+                    },
+                    "503": {
+                        "description": "AI not configured"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "details": {
+                                        "type": "string"
+                                    },
+                                    "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                            "friendly",
+                                            "professional",
+                                            "playful"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ai/marketing-copy": {
+            "post": {
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Write marketing copy (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "Reply and usage"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "429": {
+                        "description": "Monthly AI allowance used"
+                    },
+                    "502": {
+                        "description": "AI provider unavailable"
+                    },
+                    "503": {
+                        "description": "AI not configured"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "goal",
+                                    "channel"
+                                ],
+                                "properties": {
+                                    "goal": {
+                                        "type": "string"
+                                    },
+                                    "channel": {
+                                        "type": "string",
+                                        "enum": [
+                                            "sms",
+                                            "whatsapp",
+                                            "social",
+                                            "email"
+                                        ]
+                                    },
+                                    "product_id": {
+                                        "type": "integer"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ai/usage": {
+            "get": {
+                "tags": [
+                    "AI"
+                ],
+                "summary": "AI allowance used this month (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "used, limit, remaining, resets_at, tokens_this_month"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    }
+                }
+            }
         }
     }
 }

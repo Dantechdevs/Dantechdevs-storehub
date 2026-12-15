@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function () {
             Route::get('my-store', MyStoreController::class);
             require __DIR__.'/tenant_team.php';
             require __DIR__.'/tenant_marketing.php';
+            require __DIR__.'/tenant_ai.php';
             Route::get('reports/summary', [ReportController::class, 'summary']);
 
             Route::get('subscription', [SubscriptionController::class, 'show']);
