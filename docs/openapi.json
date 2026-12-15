@@ -1,0 +1,1051 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Dantechdevs StoreHub API",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:8000/api/v1"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearer": []
+  }
+ ],
+ "paths": {
+  "/auth/register": {
+   "post": {
+    "summary": "Register owner and business",
+    "responses": {
+     "201": {
+      "description": "Success"
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         },
+         "password_confirmation": {
+          "type": "string"
+         },
+         "business_name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "email",
+         "password",
+         "password_confirmation",
+         "business_name"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/login": {
+   "post": {
+    "summary": "Log in",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "email": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email",
+         "password"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/logout": {
+   "post": {
+    "summary": "Log out",
+    "responses": {
+     "204": {
+      "description": "Success"
+     }
+    }
+   }
+  },
+  "/categories": {
+   "get": {
+    "summary": "List categories",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create category",
+    "responses": {
+     "201": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/products": {
+   "get": {
+    "summary": "List products",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create product",
+    "responses": {
+     "201": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "sku": {
+          "type": "string"
+         },
+         "selling_price": {
+          "type": "number"
+         },
+         "cost_price": {
+          "type": "number"
+         },
+         "description": {
+          "type": "string"
+         },
+         "category_id": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "name",
+         "sku",
+         "selling_price"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/products/{id}": {
+   "get": {
+    "summary": "Show product",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "put": {
+    "summary": "Update product (send changed fields)",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "sku": {
+          "type": "string"
+         },
+         "selling_price": {
+          "type": "number"
+         },
+         "cost_price": {
+          "type": "number"
+         },
+         "description": {
+          "type": "string"
+         },
+         "category_id": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete product (409 if it has stock history)",
+    "responses": {
+     "204": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/locations": {
+   "get": {
+    "summary": "List locations",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create location",
+    "responses": {
+     "201": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/inventory": {
+   "get": {
+    "summary": "List stock; ?low_stock=1",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/inventory/receive": {
+   "post": {
+    "summary": "Receive stock",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "location_id": {
+          "type": "integer"
+         },
+         "product_id": {
+          "type": "integer"
+         },
+         "quantity": {
+          "type": "integer"
+         },
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "location_id",
+         "product_id",
+         "quantity"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/inventory/adjust": {
+   "post": {
+    "summary": "Adjust stock (signed quantity)",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "location_id": {
+          "type": "integer"
+         },
+         "product_id": {
+          "type": "integer"
+         },
+         "quantity": {
+          "type": "integer"
+         },
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "location_id",
+         "product_id",
+         "quantity",
+         "note"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/inventory/{id}/reorder-level": {
+   "put": {
+    "summary": "Set reorder level",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "reorder_level": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "reorder_level"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/inventory/{id}/movements": {
+   "get": {
+    "summary": "Stock history",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/customers": {
+   "get": {
+    "summary": "List customers",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create customer",
+    "responses": {
+     "201": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "phone"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/orders": {
+   "get": {
+    "summary": "List orders",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create order; needs Idempotency-Key (200 on repeat)",
+    "responses": {
+     "201": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "location_id": {
+          "type": "integer"
+         },
+         "customer_id": {
+          "type": "integer"
+         },
+         "delivery_address": {
+          "type": "string"
+         },
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "required": [
+            "product_id",
+            "quantity"
+           ],
+           "properties": {
+            "product_id": {
+             "type": "integer"
+            },
+            "quantity": {
+             "type": "integer"
+            }
+           }
+          }
+         }
+        },
+        "required": [
+         "location_id",
+         "items"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/orders/{id}": {
+   "get": {
+    "summary": "Show order with items",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{id}/complete": {
+   "post": {
+    "summary": "Complete order",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{id}/cancel": {
+   "post": {
+    "summary": "Cancel unpaid order",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{id}/pay": {
+   "post": {
+    "summary": "Send M-Pesa prompt",
+    "responses": {
+     "202": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "phone": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "phone"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/payments/{id}/verify": {
+   "post": {
+    "summary": "Check payment status",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/subscription": {
+   "get": {
+    "summary": "Plan, restriction state, available plans",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/subscription/plan": {
+   "put": {
+    "summary": "Change plan from next period",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "plan": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "plan"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/subscription/invoices": {
+   "get": {
+    "summary": "List invoices",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/reports/summary": {
+   "get": {
+    "summary": "Today's sales, monthly sales and gross profit (owner, manager)",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Business-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/superadmin/overview": {
+   "get": {
+    "summary": "Platform overview (Super Admin only)",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    }
+   }
+  },
+  "/superadmin/businesses": {
+   "get": {
+    "summary": "List all businesses (Super Admin only)",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    }
+   }
+  },
+  "/superadmin/businesses/{business}/status": {
+   "patch": {
+    "summary": "Change a business status (Super Admin only; body fields are not documented yet)",
+    "responses": {
+     "200": {
+      "description": "Success"
+     }
+    },
+    "parameters": [
+     {
+      "name": "business",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

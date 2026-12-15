@@ -42,7 +42,7 @@ class OrderService
                         'sale', $userId, $order->order_number);
                     $order->items()->create([
                         'product_id' => $product->id, 'name' => $product->name,
-                        'unit_price' => $product->selling_price, 'quantity' => $item['quantity'],
+                        'unit_price' => $product->selling_price, 'cost_price' => $product->cost_price, 'quantity' => $item['quantity'],
                         'line_total' => number_format($line / 100, 2, '.', ''),
                     ]);
                     $cents += $line;

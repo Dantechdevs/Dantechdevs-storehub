@@ -5,6 +5,11 @@ use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SubscriptionController;
+use App\Http\Controllers\Api\SuperAdminController;
+use App\Http\Middleware\EnsureSubscribed;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\SetTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -19,9 +24,21 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
-        Route::middleware(SetTenant::class)->group(function () {
+        Route::middleware(EnsureSuperAdmin::class)->prefix('superadmin')->controller(SuperAdminController::class)->group(function () {
+            Route::get('overview', 'overview');
+            Route::get('businesses', 'businesses');
+            Route::patch('businesses/{business}/status', 'updateStatus');
+        });
+
+        Route::middleware([SetTenant::class, EnsureSubscribed::class])->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
+
+            Route::get('reports/summary', [ReportController::class, 'summary']);
+
+            Route::get('subscription', [SubscriptionController::class, 'show']);
+            Route::put('subscription/plan', [SubscriptionController::class, 'changePlan']);
+            Route::get('subscription/invoices', [SubscriptionController::class, 'invoices']);
 
             Route::post('orders/{id}/pay', [PaymentController::class, 'pay']);
             Route::post('payments/{id}/verify', [PaymentController::class, 'verify']);
