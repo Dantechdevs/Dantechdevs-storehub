@@ -2,10 +2,12 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\MyStoreController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\StorefrontController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\SuperAdminController;
 use App\Http\Middleware\EnsureSubscribed;
@@ -15,6 +17,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('webhooks/mpesa/{secret}', [PaymentController::class, 'callback'])->middleware('throttle:60,1');
+
+    Route::middleware('throttle:60,1')->controller(StorefrontController::class)->group(function () {
+        Route::get('stores/{slug}', 'show');
+        Route::get('stores/{slug}/products', 'products');
+    });
 
     Route::middleware('throttle:5,1')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register']);
@@ -34,6 +41,8 @@ Route::prefix('v1')->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
 
+            Route::get('my-store', MyStoreController::class);
+            require __DIR__.'/tenant_team.php';
             Route::get('reports/summary', [ReportController::class, 'summary']);
 
             Route::get('subscription', [SubscriptionController::class, 'show']);
