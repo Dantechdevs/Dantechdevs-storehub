@@ -9,6 +9,14 @@ class SetTenant
 {
     public function handle(Request $request, Closure $next)
     {
+        // A person given a password by someone else must choose their own before doing anything.
+        if ($request->user()->must_change_password) {
+            return response()->json([
+                'message' => 'Please change your password to continue.',
+                'code' => 'password_change_required',
+            ], 403);
+        }
+
         $business = $request->user()->businesses()
             ->whereKey((int) $request->header('X-Business-ID'))->first();
         abort_unless($business, 403, 'You do not belong to this business.');

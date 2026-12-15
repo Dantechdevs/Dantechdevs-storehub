@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Business;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -35,6 +36,13 @@ class AuthController
             return [$user, $business];
         });
 
+        // A mail problem must never undo a finished sign-up; the person can ask for another email.
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return response()->json(['data' => ['token' => $this->token($user), 'business' => $business]], 201);
     }
 
@@ -47,7 +55,17 @@ class AuthController
             throw ValidationException::withMessages(['email' => 'These credentials do not match.']);
         }
 
-        return ['data' => ['token' => $this->token($user), 'businesses' => $user->businesses, 'is_super_admin' => (bool) $user->is_super_admin]];
+        if ($user->is_super_admin) {
+            Audit::log('auth.super_admin_login', 'user', $user->id, [], null, $user->id);
+        }
+
+        return ['data' => [
+            'token' => $this->token($user),
+            'businesses' => $user->businesses,
+            'is_super_admin' => (bool) $user->is_super_admin,
+            'email_verified' => $user->hasVerifiedEmail(),
+            'must_change_password' => (bool) $user->must_change_password,
+        ]];
     }
 
     public function logout(Request $request)

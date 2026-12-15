@@ -1789,6 +1789,175 @@
                     }
                 ]
             }
+        },
+        "/auth/forgot-password": {
+            "post": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Email a password reset link (same answer for unknown emails)",
+                "responses": {
+                    "200": {
+                        "description": "Always the same message"
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/reset-password": {
+            "post": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Set a new password using the emailed token",
+                "responses": {
+                    "200": {
+                        "description": "Password updated; all sessions ended"
+                    },
+                    "422": {
+                        "description": "Invalid or expired link, or weak password"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "token",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "token": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/change-password": {
+            "post": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Change your own password; ends your other sessions",
+                "responses": {
+                    "200": {
+                        "description": "Changed"
+                    },
+                    "422": {
+                        "description": "Wrong current password or weak new one"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "current_password",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "current_password": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/resend-verification": {
+            "post": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Send the email verification link again",
+                "responses": {
+                    "200": {
+                        "description": "Sent if not yet verified"
+                    }
+                }
+            }
+        },
+        "/auth/verify-email/{id}/{hash}": {
+            "get": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Signed link from the verification email; redirects to the web app",
+                "responses": {
+                    "302": {
+                        "description": "Verified; redirect to /email-verified"
+                    },
+                    "403": {
+                        "description": "Invalid or unsigned link"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
         }
     }
 }

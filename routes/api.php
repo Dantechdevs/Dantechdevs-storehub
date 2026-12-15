@@ -16,6 +16,7 @@ use App\Http\Middleware\SetTenant;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    require __DIR__.'/auth_extra.php';
     Route::post('webhooks/mpesa/{secret}', [PaymentController::class, 'callback'])->middleware('throttle:60,1');
 
     Route::middleware('throttle:60,1')->controller(StorefrontController::class)->group(function () {

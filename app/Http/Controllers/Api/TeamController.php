@@ -36,8 +36,12 @@ class TeamController
         $business = $this->business();
         $user = DB::transaction(function () use ($data, $business) {
             // An existing account is attached as-is; its name and password are never overwritten.
-            $user = User::where('email', $data['email'])->first()
-                ?? User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
+            $user = User::where('email', $data['email'])->first();
+            if (! $user) {
+                $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
+                // The owner chose this password, so the new person must replace it at first sign-in.
+                $user->forceFill(['must_change_password' => true])->save();
+            }
 
             if ($business->users()->whereKey($user->id)->exists()) {
                 throw ValidationException::withMessages(['email' => 'This person is already on your team.']);
