@@ -1958,6 +1958,127 @@
                     }
                 ]
             }
+        },
+        "/subscription/payments": {
+            "get": {
+                "tags": [
+                    "Subscription payments"
+                ],
+                "summary": "Subscription payment attempts (owner, manager)",
+                "responses": {
+                    "200": {
+                        "description": "Page of payments"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    }
+                }
+            }
+        },
+        "/subscription/invoices/{id}/pay": {
+            "post": {
+                "tags": [
+                    "Subscription payments"
+                ],
+                "summary": "Pay an invoice with an M-Pesa prompt (owner). Works even when the account is overdue.",
+                "responses": {
+                    "201": {
+                        "description": "Prompt sent; payment is pending"
+                    },
+                    "403": {
+                        "description": "Owner only"
+                    },
+                    "404": {
+                        "description": "Not your invoice"
+                    },
+                    "422": {
+                        "description": "Already paid, bad phone, pending payment, or not payable by M-Pesa"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "phone"
+                                ],
+                                "properties": {
+                                    "phone": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/subscription/payments/{id}/verify": {
+            "post": {
+                "tags": [
+                    "Subscription payments"
+                ],
+                "summary": "Ask M-Pesa for the final result of a payment (owner)",
+                "responses": {
+                    "200": {
+                        "description": "Payment with its current status"
+                    },
+                    "403": {
+                        "description": "Owner only"
+                    },
+                    "404": {
+                        "description": "Not found"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/webhooks/mpesa-subscription/{secret}": {
+            "post": {
+                "tags": [
+                    "Subscription payments"
+                ],
+                "summary": "Safaricom callback for subscription payments (secret in URL)",
+                "responses": {
+                    "200": {
+                        "description": "Accepted"
+                    },
+                    "404": {
+                        "description": "Wrong secret"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "secret",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
         }
     }
 }

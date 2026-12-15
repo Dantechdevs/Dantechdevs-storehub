@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     require __DIR__.'/auth_extra.php';
+    require __DIR__.'/billing_public.php';
     Route::post('webhooks/mpesa/{secret}', [PaymentController::class, 'callback'])->middleware('throttle:60,1');
 
     Route::middleware('throttle:60,1')->controller(StorefrontController::class)->group(function () {
@@ -48,6 +49,7 @@ Route::prefix('v1')->group(function () {
             require __DIR__.'/tenant_marketing.php';
             require __DIR__.'/tenant_ai.php';
             require __DIR__.'/tenant_audit.php';
+            require __DIR__.'/tenant_billing.php';
             Route::get('reports/summary', [ReportController::class, 'summary']);
 
             Route::get('subscription', [SubscriptionController::class, 'show']);

@@ -7,7 +7,12 @@ use RuntimeException;
 
 class DarajaClient
 {
-    public function push(string $phone, int $amount, string $reference): string
+    /**
+     * $description (max 13 characters) and $callbackPath default to the customer-order values,
+     * so existing callers are unchanged. Subscription payments pass their own.
+     */
+    public function push(string $phone, int $amount, string $reference, string $description = 'Order',
+        string $callbackPath = '/api/v1/webhooks/mpesa/'): string
     {
         $response = $this->post('/mpesa/stkpush/v1/processrequest', [
             'TransactionType' => 'CustomerPayBillOnline',
@@ -15,9 +20,9 @@ class DarajaClient
             'PartyA' => $phone,
             'PartyB' => config('mpesa.shortcode'),
             'PhoneNumber' => $phone,
-            'CallBackURL' => rtrim(config('mpesa.callback_url'), '/').'/api/v1/webhooks/mpesa/'.config('mpesa.callback_secret'),
+            'CallBackURL' => rtrim(config('mpesa.callback_url'), '/').$callbackPath.config('mpesa.callback_secret'),
             'AccountReference' => substr($reference, -12),
-            'TransactionDesc' => 'Order',
+            'TransactionDesc' => substr($description, 0, 13),
         ]);
 
         if ($response->json('ResponseCode') !== '0') {
