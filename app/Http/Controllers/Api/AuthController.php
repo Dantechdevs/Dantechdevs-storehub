@@ -47,7 +47,7 @@ class AuthController
             throw ValidationException::withMessages(['email' => 'These credentials do not match.']);
         }
 
-        return ['data' => ['token' => $this->token($user), 'businesses' => $user->businesses]];
+        return ['data' => ['token' => $this->token($user), 'businesses' => $user->businesses, 'is_super_admin' => (bool) $user->is_super_admin]];
     }
 
     public function logout(Request $request)
