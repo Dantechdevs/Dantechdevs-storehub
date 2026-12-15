@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Services\CouponService;
+use App\Support\Audit;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,14 +19,18 @@ class CouponController
     public function store(Request $request)
     {
         $data = $this->validated($request);
+        $coupon = Coupon::create($data);
+        Audit::log('coupon.create', 'coupon', $coupon->id, ['code' => $coupon->code]);
 
-        return response()->json(['data' => Coupon::create($data)], 201);
+        return response()->json(['data' => $coupon], 201);
     }
 
     public function update(Request $request, int $id)
     {
         $coupon = Coupon::findOrFail($id);
-        $coupon->update($this->validated($request, $coupon));
+        $data = $this->validated($request, $coupon);
+        $coupon->update($data);
+        Audit::log('coupon.update', 'coupon', $coupon->id, ['code' => $coupon->code, 'fields' => array_keys($data)]);
 
         return ['data' => $coupon->fresh()];
     }
@@ -36,6 +41,7 @@ class CouponController
         abort_if(CouponRedemption::where('coupon_id', $id)->exists(), 409,
             'This coupon has been used. Switch it off instead of deleting it.');
         $coupon->delete();
+        Audit::log('coupon.delete', 'coupon', $id, ['code' => $coupon->code]);
 
         return response()->noContent();
     }

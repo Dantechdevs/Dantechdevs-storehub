@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Business;
+use App\Support\Audit;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 
@@ -28,6 +29,9 @@ class SettingsController
 
         $business = Business::findOrFail(Tenant::id());
         $business->update($data);
+        if ($data !== []) {
+            Audit::log('settings.update', 'business', $business->id, ['fields' => array_keys($data)]);   // names only
+        }
 
         return ['data' => $this->payload($business->fresh())];
     }

@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware(EnsureSuperAdmin::class)->prefix('superadmin')->controller(SuperAdminController::class)->group(function () {
             Route::get('overview', 'overview');
             Route::get('businesses', 'businesses');
+            Route::get('audit-logs', 'auditLogs');
             Route::patch('businesses/{business}/status', 'updateStatus');
         });
 
@@ -45,6 +46,7 @@ Route::prefix('v1')->group(function () {
             require __DIR__.'/tenant_team.php';
             require __DIR__.'/tenant_marketing.php';
             require __DIR__.'/tenant_ai.php';
+            require __DIR__.'/tenant_audit.php';
             Route::get('reports/summary', [ReportController::class, 'summary']);
 
             Route::get('subscription', [SubscriptionController::class, 'show']);

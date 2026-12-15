@@ -1739,6 +1739,56 @@
                     }
                 }
             }
+        },
+        "/audit-log": {
+            "get": {
+                "tags": [
+                    "Audit"
+                ],
+                "summary": "This business's activity trail, newest first (owner only)",
+                "responses": {
+                    "200": {
+                        "description": "Page of entries"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    }
+                }
+            }
+        },
+        "/superadmin/audit-logs": {
+            "get": {
+                "tags": [
+                    "Audit"
+                ],
+                "summary": "Platform audit trail, newest first (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Page of entries"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "business_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
         }
     }
 }

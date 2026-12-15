@@ -1,7 +1,9 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Models\AuditLog;
 use App\Models\Business;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -26,8 +28,27 @@ class SuperAdminController
     public function updateStatus(Request $request, Business $business)
     {
         $data = $request->validate(['status' => 'required|in:active,suspended']);
-        $business->forceFill($data)->save();
+
+        // The change and its record succeed or fail together.
+        DB::transaction(function () use ($business, $data) {
+            $from = $business->status;
+            $business->forceFill($data)->save();
+            if ($from !== $data['status']) {
+                Audit::log('business.status', 'business', $business->id,
+                    ['from' => $from, 'to' => $data['status']], $business->id);
+            }
+        });
 
         return ['data' => $business];
+    }
+
+    public function auditLogs(Request $request)
+    {
+        $request->validate(['business_id' => 'nullable|integer', 'action' => 'nullable|string|max:60']);
+
+        return AuditLog::with('user:id,name,email')
+            ->when($request->query('business_id'), fn ($q, $id) => $q->where('business_id', (int) $id))
+            ->when($request->query('action'), fn ($q, $a) => $q->where('action', $a))
+            ->latest('id')->paginate(50);
     }
 }

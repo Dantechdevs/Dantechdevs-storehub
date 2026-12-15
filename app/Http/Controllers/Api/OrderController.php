@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Support\Audit;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -69,8 +70,10 @@ class OrderController
     public function cancel(Request $request, OrderService $orders, int $id)
     {
         $this->authorizeSales($request);
+        $order = $orders->changeStatus($id, 'cancelled', $request->user()->id);
+        Audit::log('order.cancel', 'order', $order->id, ['order_number' => $order->order_number]);
 
-        return ['data' => $orders->changeStatus($id, 'cancelled', $request->user()->id)];
+        return ['data' => $order];
     }
 
     /** "sales_attendant" is the role the Team page assigns; "sales" is kept for older accounts. */

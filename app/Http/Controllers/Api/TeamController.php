@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Business;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ class TeamController
                 throw ValidationException::withMessages(['email' => 'This person is already on your team.']);
             }
             $business->users()->attach($user->id, ['role' => $data['role']]);
+            Audit::log('team.add', 'user', $user->id, ['role' => $data['role']]);
 
             return $business->users()->whereKey($user->id)->first();
         });
@@ -53,10 +55,14 @@ class TeamController
     {
         $data = $request->validate(['role' => ['required', Rule::in(self::ROLES)]]);
         $member = $this->member($id);
-        $this->guard($request, $member->pivot->role);
+        $from = $member->pivot->role;
+        $this->guard($request, $from);
         $this->guard($request, $data['role']);
 
-        $this->business()->users()->updateExistingPivot($member->id, ['role' => $data['role']]);
+        DB::transaction(function () use ($member, $data, $from) {
+            $this->business()->users()->updateExistingPivot($member->id, ['role' => $data['role']]);
+            Audit::log('team.role_change', 'user', $member->id, ['from' => $from, 'to' => $data['role']]);
+        });
 
         return ['data' => $this->row($this->member($id))];
     }
@@ -68,7 +74,10 @@ class TeamController
         $this->guard($request, $member->pivot->role);
 
         // Detach only: the person's account and the business's data are kept.
-        $this->business()->users()->detach($member->id);
+        DB::transaction(function () use ($member) {
+            $this->business()->users()->detach($member->id);
+            Audit::log('team.remove', 'user', $member->id, ['role' => $member->pivot->role]);
+        });
 
         return response()->noContent();
     }
