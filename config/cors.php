@@ -6,7 +6,7 @@ return [
     'allowed_origins' => array_filter(array_map('trim', explode(',',
         env('FRONTEND_URLS', 'http://localhost:8080,http://localhost:5173')))),
     'allowed_origins_patterns' => [],
-    'allowed_headers' => ['Accept', 'Authorization', 'Content-Type', 'X-Business-ID', 'Idempotency-Key', 'ngrok-skip-browser-warning'],
+    'allowed_headers' => ['Accept', 'Authorization', 'Content-Type', 'X-Business-ID', 'Idempotency-Key', 'X-Cart-Token', 'ngrok-skip-browser-warning'],
     'exposed_headers' => [],
     'max_age' => 600,
     'supports_credentials' => false,

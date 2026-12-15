@@ -2053,6 +2053,414 @@
                     }
                 ]
             }
+        },
+        "/stores/{slug}/cart": {
+            "post": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Start a cart. The token in the answer is shown once; send it as X-Cart-Token afterwards.",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Cart token and expiry"
+                    },
+                    "404": {
+                        "description": "Store not found or not open"
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Show the cart with live prices and stock",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cart lines and subtotal"
+                    },
+                    "404": {
+                        "description": "Unknown or expired cart"
+                    }
+                }
+            }
+        },
+        "/stores/{slug}/cart/items": {
+            "post": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Set the quantity of one product in the cart",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated cart"
+                    },
+                    "404": {
+                        "description": "Unknown cart or product"
+                    },
+                    "409": {
+                        "description": "Cart already checked out"
+                    },
+                    "422": {
+                        "description": "Invalid quantity or cart full"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "product_id",
+                                    "quantity"
+                                ],
+                                "properties": {
+                                    "product_id": {
+                                        "type": "integer"
+                                    },
+                                    "quantity": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 100
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/stores/{slug}/cart/items/{productId}": {
+            "delete": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Remove one product from the cart",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "productId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated cart"
+                    },
+                    "404": {
+                        "description": "Unknown cart"
+                    },
+                    "409": {
+                        "description": "Cart already checked out"
+                    }
+                }
+            }
+        },
+        "/stores/{slug}/checkout": {
+            "post": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Place the order as a guest and send an M-Pesa prompt. Repeating it returns the same order.",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Order placed; payment pending (payment_error is set if the prompt could not start)"
+                    },
+                    "200": {
+                        "description": "Order was already placed"
+                    },
+                    "403": {
+                        "description": "Store not taking orders"
+                    },
+                    "404": {
+                        "description": "Unknown cart"
+                    },
+                    "422": {
+                        "description": "Empty cart, not enough stock, bad coupon or bad details"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "phone",
+                                    "address_line"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string"
+                                    },
+                                    "address_line": {
+                                        "type": "string"
+                                    },
+                                    "town": {
+                                        "type": "string"
+                                    },
+                                    "county": {
+                                        "type": "string"
+                                    },
+                                    "notes": {
+                                        "type": "string"
+                                    },
+                                    "coupon_code": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/stores/{slug}/orders/{orderNumber}": {
+            "get": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Order status for the shopper who placed it",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "orderNumber",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Order, items and latest payment"
+                    },
+                    "404": {
+                        "description": "Wrong order number or cart token"
+                    }
+                }
+            }
+        },
+        "/stores/{slug}/orders/{orderNumber}/pay": {
+            "post": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Send a new M-Pesa prompt for an unpaid order",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "orderNumber",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Prompt sent"
+                    },
+                    "404": {
+                        "description": "Wrong order number or cart token"
+                    },
+                    "422": {
+                        "description": "Already paid, cancelled or a payment is pending"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "phone"
+                                ],
+                                "properties": {
+                                    "phone": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/stores/{slug}/orders/{orderNumber}/verify": {
+            "post": {
+                "tags": [
+                    "Storefront checkout"
+                ],
+                "summary": "Ask M-Pesa for the final result of the pending payment",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "orderNumber",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Cart-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Secret returned once when the cart was created"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Order with its current payment status"
+                    },
+                    "404": {
+                        "description": "Wrong order number or cart token"
+                    }
+                }
+            }
         }
     }
 }
