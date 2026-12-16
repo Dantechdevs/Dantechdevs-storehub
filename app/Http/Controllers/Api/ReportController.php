@@ -14,9 +14,10 @@ class ReportController
     {
         abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager']), 403);
 
-        // Days and months follow Kenyan time, not UTC.
-        $today = now('Africa/Nairobi')->startOfDay()->utc();
-        $month = now('Africa/Nairobi')->startOfMonth()->utc();
+        // Days and months follow the shop's own time zone, not UTC.
+        $tz = \App\Models\Business::findOrFail(\App\Support\Tenant::id())->timezone ?: 'Africa/Nairobi';
+        $today = now($tz)->startOfDay()->utc();
+        $month = now($tz)->startOfMonth()->utc();
         $counted = fn () => Order::where('status', '!=', 'cancelled');
 
         $profit = OrderItem::join('orders', 'orders.id', '=', 'order_items.order_id')

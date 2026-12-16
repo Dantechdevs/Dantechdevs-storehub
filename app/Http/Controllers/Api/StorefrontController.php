@@ -14,7 +14,15 @@ class StorefrontController
     {
         $business = $this->open($slug);
 
-        return ['data' => ['name' => $business->name, 'slug' => $business->slug, 'currency_code' => $business->currency_code]];
+        return ['data' => [
+            'name' => $business->name, 'slug' => $business->slug, 'currency_code' => $business->currency_code,
+            'description' => $business->description, 'logo_url' => $business->logo_url,
+            'phone' => $business->phone, 'email' => $business->email, 'address' => $business->address,
+            'latitude' => $business->latitude, 'longitude' => $business->longitude,
+            // Listed one by one, so a private setting added later is not published by accident.
+            'settings' => (object) array_intersect_key($business->settings ?? [],
+                array_flip(['brand_colour', 'whatsapp', 'instagram', 'facebook', 'hours'])),
+        ]];
     }
 
     public function products(Request $request, string $slug)

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 class ReportAnalysisController
 {
-    private const TZ = 'Africa/Nairobi';
+    private string $tz = 'Africa/Nairobi';
 
     public function __invoke(Request $request)
     {
@@ -18,8 +18,9 @@ class ReportAnalysisController
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        $from = CarbonImmutable::parse($input['from'], self::TZ);
-        $to = CarbonImmutable::parse($input['to'], self::TZ);
+        $this->tz = Business::findOrFail(Tenant::id())->timezone ?: 'Africa/Nairobi';
+        $from = CarbonImmutable::parse($input['from'], $this->tz);
+        $to = CarbonImmutable::parse($input['to'], $this->tz);
         $days = (int) $from->diffInDays($to) + 1;
         abort_if($days > 366, 422, 'Choose a period of one year or less.');
 
@@ -61,7 +62,7 @@ class ReportAnalysisController
             $known = $line->cost_price !== null;
             $cost = $known ? $line->cost_price * $line->quantity : 0;
             $profit = $known ? $sales - $cost : 0;
-            $day = CarbonImmutable::parse($line->created_at, 'UTC')->setTimezone(self::TZ)->format('Y-m-d');
+            $day = CarbonImmutable::parse($line->created_at, 'UTC')->setTimezone($this->tz)->format('Y-m-d');
 
             $totals['sales'] += $sales;
             $totals['cost'] += $cost;

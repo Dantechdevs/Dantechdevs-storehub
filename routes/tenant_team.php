@@ -9,6 +9,8 @@ Route::middleware(EnsureRole::class.':owner,manager')->group(function () {
     Route::get('settings', [SettingsController::class, 'show']);
     Route::put('settings', [SettingsController::class, 'update']);
 
+    Route::post('settings/logo', [SettingsController::class, 'logo']);
+
     Route::get('team', [TeamController::class, 'index']);
     Route::post('team', [TeamController::class, 'store']);
     Route::patch('team/{id}', [TeamController::class, 'update']);
