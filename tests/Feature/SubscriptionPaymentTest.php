@@ -57,8 +57,7 @@ class SubscriptionPaymentTest extends TestCase
     private function daraja(?array $queryAnswer, int $queries = 1): void
     {
         $this->mock(DarajaClient::class, function (MockInterface $m) use ($queryAnswer, $queries) {
-            $n = 0;
-            $m->shouldReceive('push')->andReturnUsing(function () use (&$n) { return 'ws_CO_'.++$n; });
+            $m->shouldReceive('push')->andReturn('ws_CO_1', 'ws_CO_2');
             $queries > 0 ? $m->shouldReceive('query')->times($queries)->andReturn($queryAnswer) : $m->shouldReceive('query')->never();
         });
     }
