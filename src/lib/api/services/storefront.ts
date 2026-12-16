@@ -1,9 +1,15 @@
 import { api, getList } from "../client";
 
+import type { ShopExtras } from "./settings";
+
 export interface StoreInfo {
   name: string;
   slug: string;
   currency_code: string;
+  description?: string | null; logo_url?: string | null;
+  phone?: string | null; email?: string | null; address?: string | null;
+  latitude?: string | number | null; longitude?: string | number | null;
+  settings?: ShopExtras;
 }
 
 export interface StoreProduct {

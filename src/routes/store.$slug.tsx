@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import "@/components/superadmin/superadmin.css";
 import { describeApiError, storefrontService, type Paginated, type StoreInfo, type StoreProduct } from "@/lib/api";
+import { StoreHeader, StoreVisit } from "@/components/store/StoreProfile";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/store/$slug")({
@@ -37,16 +38,15 @@ function StorePage() {
 
   return (
     <div className="sa" style={{ display: "block" }}>
-      <header className="row" style={{ background: "var(--sa-navy)", color: "#fff", padding: "16px 24px" }}>
-        <strong style={{ fontSize: 20 }}>{info?.name ?? "Online store"}</strong>
+      <StoreHeader info={info}>
         <input
           aria-label="Search products"
           placeholder="Search products"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          style={{ padding: "8px 14px", borderRadius: 8, color: "#111" }}
+          style={{ padding: "8px 14px", borderRadius: 8, color: "#111", background: "#fff" }}
         />
-      </header>
+      </StoreHeader>
       <main style={{ maxWidth: 1000, margin: "0 auto", padding: 24 }}>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {!list && !error ? <p role="status">Loading…</p> : null}
@@ -67,6 +67,7 @@ function StorePage() {
             <button disabled={page >= list.meta.last_page} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         ) : null}
+        <StoreVisit info={info} />
         <p className="muted" style={{ marginTop: 24 }}>Online checkout is coming soon. Contact the shop to order.</p>
       </main>
     </div>
