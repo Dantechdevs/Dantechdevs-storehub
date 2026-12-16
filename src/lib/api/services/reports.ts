@@ -1,14 +1,16 @@
 import { api } from "../client";
-import type { ReportSummary } from "../types";
 
-export interface ReportRange {
-  from: string;
-  to: string;
+export interface Totals { sales: number; cost: number; profit: number; discounts: number; uncosted_sales: number }
+export interface ProductRow { name: string; quantity: number; sales: number; profit: number; uncosted: boolean }
+export interface Analysis {
+  currency_code: string;
+  totals: Totals;
+  previous: Totals;
+  daily: { date: string; sales: number; profit: number }[];
+  products: ProductRow[];
 }
 
 export const reportService = {
-  sales: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/sales", { ...range }),
-  products: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/products", { ...range }),
-  customers: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/customers", { ...range }),
-  inventory: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/inventory", { ...range }),
+  analysis: (from: string, to: string) =>
+    api.get<{ data: Analysis }>(`reports/analysis?from=${from}&to=${to}`),
 };
