@@ -4,7 +4,8 @@ import { FormNotice } from "@/components/site/FormNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApiSubmit } from "@/hooks/use-api-submit";
-import { describeApiError, getBusinessRole } from "@/lib/api";
+import { api, describeApiError, getBusinessRole } from "@/lib/api";
+import { isSuccessfulPayment, openInvoice, openReceipt } from "@/lib/billing-documents";
 import type { SubscriptionPlan } from "@/lib/api";
 import {
   subscriptionService,
@@ -54,6 +55,15 @@ export function SubscriptionPanel() {
   const [phone, setPhone] = useState("");
   const [checkMsg, setCheckMsg] = useState("");
   const [checkErr, setCheckErr] = useState("");
+  const [businessName, setBusinessName] = useState<string>();
+
+  // Only used to fill "Billed to" on documents; they still work without it.
+  useEffect(() => {
+    api
+      .get<{ data?: { name?: string }; name?: string }>("settings")
+      .then((r) => setBusinessName(r.data?.name ?? r.name))
+      .catch(() => undefined);
+  }, []);
 
   const load = useCallback(async () => {
     const [cur, inv, pay] = await Promise.allSettled([
@@ -205,6 +215,9 @@ export function SubscriptionPanel() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-semibold">{money(i.amount, i.currency_code)}</span>
                 <Badge tone={isPaid(i) ? "good" : "warn"}>{isPaid(i) ? "Paid" : "Unpaid"}</Badge>
+                <Button type="button" variant="outline" onClick={() => openInvoice(i, { businessName })}>
+                  View invoice
+                </Button>
                 {!isPaid(i) && isOwner && i.currency_code === "KES" ? (
                   <Button type="button" variant="gradient" disabled={isSubmitting} onClick={() => setPayingId(i.id)}>
                     Pay with M-Pesa
@@ -241,9 +254,15 @@ export function SubscriptionPanel() {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-semibold">{money(p.amount)}</span>
-                <Badge tone={p.status === "pending" ? "warn" : "plain"}>
+                <Badge tone={p.status === "pending" ? "warn" : isSuccessfulPayment(p) ? "good" : "plain"}>
                   {p.status === "pending" ? "Waiting for payment" : p.status.charAt(0).toUpperCase() + p.status.slice(1)}
                 </Badge>
+                {isSuccessfulPayment(p) ? (
+                  <Button type="button" variant="outline"
+                    onClick={() => openReceipt(p, invoices?.find((i) => String(i.id) === String(p.invoice_id)), { businessName })}>
+                    View receipt
+                  </Button>
+                ) : null}
                 {p.status === "pending" ? (
                   <Button type="button" variant="outline" onClick={() => void checkPayment(p)}>Check payment</Button>
                 ) : null}
