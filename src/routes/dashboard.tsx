@@ -4,6 +4,7 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
+import { TeamPanel } from "@/components/dashboard/TeamPanel";
 import { FormNotice } from "@/components/site/FormNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,7 +110,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store">("home");
+  const [view, setView] = useState<"home" | "store" | "team">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -190,8 +191,8 @@ function DashboardPage() {
         {menu.map(([label, target]) => (
           <button
             key={label}
-            className={`nav ${label === "My store" && view === "store" ? "on" : ""}`}
-            onClick={() => (label === "My store" ? setView("store") : target ? jump(target) : soon(label))}
+            className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") ? "on" : ""}`}
+            onClick={() => (label === "My store" ? setView("store") : label === "Team" ? setView("team") : target ? jump(target) : soon(label))}
           >
             {label}
           </button>
@@ -208,7 +209,9 @@ function DashboardPage() {
         </div>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
-        {view === "store" ? (
+        {view === "team" ? (
+          <TeamPanel />
+        ) : view === "store" ? (
           storeCard
         ) : (
           <>
