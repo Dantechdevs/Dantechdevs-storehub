@@ -52,6 +52,7 @@ Route::prefix('v1')->group(function () {
             require __DIR__.'/tenant_audit.php';
             require __DIR__.'/tenant_billing.php';
             Route::get('reports/summary', [ReportController::class, 'summary']);
+            Route::get('reports/analysis', \App\Http\Controllers\Api\ReportAnalysisController::class);
 
             Route::get('subscription', [SubscriptionController::class, 'show']);
             Route::put('subscription/plan', [SubscriptionController::class, 'changePlan']);
