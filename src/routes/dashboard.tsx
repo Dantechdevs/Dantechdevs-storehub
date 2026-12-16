@@ -8,6 +8,7 @@ import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
 import { SubscriptionPanel } from "@/components/dashboard/SubscriptionPanel";
 import { ReportsPanel } from "@/components/dashboard/ReportsPanel";
 import { TeamPanel } from "@/components/dashboard/TeamPanel";
+import { SettingsPanel } from "@/components/dashboard/SettingsPanel";
 import { FormNotice } from "@/components/site/FormNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,7 +115,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -197,8 +198,8 @@ function DashboardPage() {
           .map(([label, target]) => (
           <button
             key={label}
-            className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") ? "on" : ""}`}
-            onClick={() => (label === "My store" ? setView("store") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : target ? jump(target) : soon(label))}
+            className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
+            onClick={() => (setNotice(""), label === "My store" ? setView("store") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
           >
             {label}
           </button>
@@ -215,7 +216,9 @@ function DashboardPage() {
         </div>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
-        {view === "team" ? (
+        {view === "settings" ? (
+          <SettingsPanel />
+        ) : view === "team" ? (
           <TeamPanel />
         ) : view === "reports" ? (
           <ReportsPanel />
