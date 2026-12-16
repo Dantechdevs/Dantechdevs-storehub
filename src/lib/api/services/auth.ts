@@ -1,5 +1,5 @@
 import { api } from "../client";
-import { setAuthToken, setBusinessId } from "../token";
+import { setAuthToken, setBusinessId, setBusinessRole } from "../token";
 import type { AuthSession, Business } from "../types";
 
 export interface LoginInput {
@@ -16,9 +16,10 @@ export interface RegisterInput {
   password_confirmation: string;
 }
 
-function start(token: string, business: Business | undefined) {
+function start(token: string, business: Business | undefined, role: string | null) {
   setAuthToken(token);
   setBusinessId(business?.id ?? null);
+  setBusinessRole(role);
 }
 
 export const authService = {
@@ -32,12 +33,14 @@ export const authService = {
         email_verified?: boolean;
       };
     }>("auth/login", input);
-    start(data.token, data.businesses[0]);
+    const first = data.businesses[0] as (Business & { pivot?: { role?: string } }) | undefined;
+    start(data.token, first, first?.pivot?.role ?? null);
     return data;
   },
   async register(input: RegisterInput) {
     const { data } = await api.post<{ data: AuthSession & { business: Business } }>("auth/register", input);
-    start(data.token, data.business);
+    // Whoever registers a business is its owner.
+    start(data.token, data.business, "owner");
     return data;
   },
   async logout() {
@@ -46,6 +49,7 @@ export const authService = {
     } finally {
       setAuthToken(null);
       setBusinessId(null);
+      setBusinessRole(null);
     }
   },
 };

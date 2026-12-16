@@ -12,6 +12,7 @@ import { useApiSubmit } from "@/hooks/use-api-submit";
 import {
   ApiError,
   authService,
+  canManage,
   customerService,
   describeApiError,
   getAuthToken,
@@ -188,7 +189,9 @@ function DashboardPage() {
       <aside>
         <div className="brand">Dantechdevs StoreHub</div>
         <button className={`nav ${view === "home" ? "on" : ""}`} onClick={() => setView("home")}>Dashboard</button>
-        {menu.map(([label, target]) => (
+        {menu
+          .filter(([label]) => canManage() || !["Marketing", "AI tools", "Reports", "Team", "Subscription", "Settings"].includes(label))
+          .map(([label, target]) => (
           <button
             key={label}
             className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") ? "on" : ""}`}

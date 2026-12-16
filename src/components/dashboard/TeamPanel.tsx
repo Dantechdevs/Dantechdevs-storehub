@@ -87,6 +87,7 @@ export function TeamPanel() {
         {members && members.length === 0 ? <p className="muted">No team members yet.</p> : null}
       </section>
 
+      {members !== null ? (
       <form onSubmit={add} className="card grid gap-3 sm:grid-cols-4">
         <h2 className="sm:col-span-4">Add a team member</h2>
         <Input aria-label="Name" placeholder="Name" required value={form.name}
@@ -107,6 +108,7 @@ export function TeamPanel() {
         <Button type="submit" variant="gradient" disabled={isSubmitting}>Add member</Button>
         <div className="sm:col-span-4"><FormNotice state={state} /></div>
       </form>
+      ) : null}
     </div>
   );
 }
