@@ -23,7 +23,15 @@ function start(token: string, business: Business | undefined) {
 
 export const authService = {
   async login(input: LoginInput) {
-    const { data } = await api.post<{ data: AuthSession & { businesses: Business[]; is_super_admin?: boolean } }>("auth/login", input);
+    const { data } = await api.post<{
+      data: AuthSession & {
+        businesses: Business[];
+        is_super_admin?: boolean;
+        /** True for staff whose first password was chosen by someone else. */
+        must_change_password?: boolean;
+        email_verified?: boolean;
+      };
+    }>("auth/login", input);
     start(data.token, data.businesses[0]);
     return data;
   },

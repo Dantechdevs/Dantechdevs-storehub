@@ -24,7 +24,13 @@ function LoginPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const session = await submit(() => authService.login({ email, password }), "You are logged in.");
-    if (session) await navigate({ to: session.is_super_admin ? "/superadmin/dashboard" : "/dashboard" });
+    if (!session) return;
+    // Staff whose first password was chosen by their employer must replace it before anything else.
+    if (session.must_change_password) {
+      await navigate({ to: "/change-password" });
+      return;
+    }
+    await navigate({ to: session.is_super_admin ? "/superadmin/dashboard" : "/dashboard" });
   }
 
   return (
@@ -46,7 +52,12 @@ function LoginPage() {
           <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link to="/forgot-password" className="text-xs font-semibold text-primary hover:underline">
+              Forgot password?
+            </Link>
+          </div>
           <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <FormNotice state={state} />

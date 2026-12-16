@@ -54,6 +54,15 @@ function readMessage(payload: unknown, status: number): string {
   return `The server answered with an error (${status}).`;
 }
 
+/** The backend answers 403 with this code until a person replaces a password someone else chose. */
+function mustChangePassword(payload: unknown): boolean {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    (payload as Record<string, unknown>)["code"] === "password_change_required"
+  );
+}
+
 /**
  * The single door to the Laravel REST API. Every service module calls this.
  * It resolves only when the backend answered 2xx; anything else throws, so the
@@ -97,6 +106,15 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   if (!response.ok) {
+    // From any page, a person who must choose a new password is sent to do it.
+    if (
+      response.status === 403 &&
+      mustChangePassword(payload) &&
+      typeof window !== "undefined" &&
+      window.location.pathname !== "/change-password"
+    ) {
+      window.location.assign("/change-password");
+    }
     throw new ApiError(response.status, readMessage(payload, response.status), readFieldErrors(payload));
   }
   return payload as T;

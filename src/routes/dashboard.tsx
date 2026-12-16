@@ -17,6 +17,8 @@ import {
   inventoryService,
   orderService,
   productService,
+  storefrontService,
+  type MyStore,
   setAuthToken,
   type Order,
   type Product,
@@ -107,7 +109,26 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const [view, setView] = useState<"home" | "store">("home");
+  const [store, setStore] = useState<MyStore | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    storefrontService.mine().then((r) => setStore(r.data)).catch(() => setStore(null));
+  }, []);
+  const storeUrl = store ? `${window.location.origin}/store/${store.slug}` : "";
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(storeUrl);
+      setCopied(true);
+    } catch {
+      setNotice("Copy failed. Select the link and copy it by hand.");
+    }
+  }
+  const jump = (id: string) => {
+    setView("home");
+    // Wait for the dashboard to draw before scrolling to a section on it.
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 50);
+  };
   const soon = (name: string) => setNotice(`${name} isn’t built yet.`);
   const paid = (data?.month ?? []).filter((o) => o.payment_status === "paid" && o.status !== "cancelled");
   const sum = (list: Order[]) => list.reduce((t, o) => t + Number(o.total), 0);
@@ -130,6 +151,29 @@ function DashboardPage() {
     ["Marketing"], ["AI tools"], ["Reports"], ["Team"], ["Subscription"], ["Settings"],
   ];
   const sample = <span className="tag">Sample data</span>;
+  const storeCard = (
+    <section className="card" id="my-store">
+      <h2>My store</h2>
+      {store ? (
+        <div className="space-y-2">
+          <p className="row">
+            <span><CircleCheck className="active" style={{ display: "inline" }} /> <strong>{store.name}</strong></span>
+            <span className="tag">{store.status}</span>
+          </p>
+          <p className="muted">{store.products} products listed · customers see products, prices and stock.</p>
+          <p className="row">
+            <code>{storeUrl}</code>
+            <span className="row">
+              <button onClick={() => void copyLink()}>{copied ? "Copied" : "Copy link"}</button>
+              <a href={storeUrl} target="_blank" rel="noreferrer"><button>View store</button></a>
+            </span>
+          </p>
+        </div>
+      ) : (
+        <p className="muted">Store details could not be loaded.</p>
+      )}
+    </section>
+  );
   const methods = [
     { name: "M-Pesa", value: 68, color: "var(--sa-teal)" },
     { name: "Card", value: 18, color: "var(--sa-orange)" },
@@ -142,9 +186,13 @@ function DashboardPage() {
     <div className="sa">
       <aside>
         <div className="brand">Dantechdevs StoreHub</div>
-        <button className="nav on">Dashboard</button>
+        <button className={`nav ${view === "home" ? "on" : ""}`} onClick={() => setView("home")}>Dashboard</button>
         {menu.map(([label, target]) => (
-          <button key={label} className="nav" onClick={() => (target ? jump(target) : soon(label))}>
+          <button
+            key={label}
+            className={`nav ${label === "My store" && view === "store" ? "on" : ""}`}
+            onClick={() => (label === "My store" ? setView("store") : target ? jump(target) : soon(label))}
+          >
             {label}
           </button>
         ))}
@@ -160,6 +208,10 @@ function DashboardPage() {
         </div>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
+        {view === "store" ? (
+          storeCard
+        ) : (
+          <>
         <div className="stats">
           {stats.map(([label, value, Icon, color]) => (
             <div key={label} className="stat" style={{ "--c": `var(--sa-${color})` } as React.CSSProperties}>
@@ -227,10 +279,6 @@ function DashboardPage() {
             </ResponsiveContainer>
           </section>
         </div>
-        <section className="card row">
-          <span className="row"><CircleCheck className="active" /> Your online storefront is where customers will shop.</span>
-          <button onClick={() => soon("The online storefront")}>View store</button>
-        </section>
         {data ? (
           <div id="tools" className="space-y-4">
             <form onSubmit={addProduct} className="card grid gap-3 sm:grid-cols-4">
@@ -248,6 +296,8 @@ function DashboardPage() {
             <SalesPanel products={data.products} orders={data.orders} onChange={load} />
           </div>
         ) : null}
+          </>
+        )}
       </main>
     </div>
   );
