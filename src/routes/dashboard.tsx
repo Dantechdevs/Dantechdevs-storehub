@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
+import { SubscriptionPanel } from "@/components/dashboard/SubscriptionPanel";
 import { TeamPanel } from "@/components/dashboard/TeamPanel";
 import { FormNotice } from "@/components/site/FormNotice";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -195,8 +196,8 @@ function DashboardPage() {
           .map(([label, target]) => (
           <button
             key={label}
-            className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") ? "on" : ""}`}
-            onClick={() => (label === "My store" ? setView("store") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : target ? jump(target) : soon(label))}
+            className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") ? "on" : ""}`}
+            onClick={() => (label === "My store" ? setView("store") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : target ? jump(target) : soon(label))}
           >
             {label}
           </button>
@@ -215,6 +216,8 @@ function DashboardPage() {
         {notice ? <p role="status" className="card">{notice}</p> : null}
         {view === "team" ? (
           <TeamPanel />
+        ) : view === "subscription" ? (
+          <SubscriptionPanel />
         ) : view === "marketing" ? (
           <MarketingPanel />
         ) : view === "store" ? (
