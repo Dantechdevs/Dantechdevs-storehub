@@ -29,7 +29,7 @@ const CHANNELS = [
 /** Plain words for the errors the backend is known to send. */
 function explain(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.status === 429) return "You have used this month’s AI allowance. It resets on the date shown above, or upgrade your plan.";
+    if (e.status === 429) return e.message;
     if (e.status === 503) return "AI isn’t switched on for this server yet. Ask your administrator to add the AI key.";
     if (e.status === 502) return "The AI service didn’t answer. Nothing was counted against your allowance. Try again.";
     if (e.status === 403) return "Only the owner and managers can use AI tools.";
@@ -129,7 +129,7 @@ export function AiPanel() {
   const send = async (text: string) => {
     const message = text.trim();
     if (!message || busy) return;
-    const history = turns.slice(-10);
+    const history = turns.slice(-10).map((t) => ({ ...t, content: t.content.slice(0, 2000) }));
     setTurns((t) => [...t, { role: "user", content: message }]);
     setDraft("");
     const reply = await run(() => aiService.chat({ message, history }));
