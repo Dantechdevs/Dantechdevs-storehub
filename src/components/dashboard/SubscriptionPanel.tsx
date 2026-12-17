@@ -215,7 +215,7 @@ export function SubscriptionPanel() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-semibold">{money(i.amount, i.currency_code)}</span>
                 <Badge tone={isPaid(i) ? "good" : "warn"}>{isPaid(i) ? "Paid" : "Unpaid"}</Badge>
-                <Button type="button" variant="outline" onClick={() => openInvoice(i, { businessName })}>
+                <Button type="button" variant="outline" onClick={() => openInvoice(i, { ...(businessName ? { businessName } : {}) })}>
                   View invoice
                 </Button>
                 {!isPaid(i) && isOwner && i.currency_code === "KES" ? (
@@ -259,7 +259,7 @@ export function SubscriptionPanel() {
                 </Badge>
                 {isSuccessfulPayment(p) ? (
                   <Button type="button" variant="outline"
-                    onClick={() => openReceipt(p, invoices?.find((i) => String(i.id) === String(p.invoice_id)), { businessName })}>
+                    onClick={() => openReceipt(p, invoices?.find((i) => String(i.id) === String(p.invoice_id)), { ...(businessName ? { businessName } : {}) })}>
                     View receipt
                   </Button>
                 ) : null}

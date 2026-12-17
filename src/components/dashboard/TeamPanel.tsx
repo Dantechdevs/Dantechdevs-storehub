@@ -66,7 +66,7 @@ export function TeamPanel() {
               <span className="muted">{m.email}</span>
             </span>
             {m.role === "owner" ? (
-              <span className="tag">{ROLE_LABELS.owner}</span>
+              <span className="tag">{ROLE_LABELS["owner"]}</span>
             ) : (
               <span className="row">
                 <select

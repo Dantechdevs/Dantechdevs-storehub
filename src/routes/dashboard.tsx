@@ -3,6 +3,7 @@ import { Bot, CircleCheck, Coins, LogOut, ShoppingBag, ShoppingCart, Users } fro
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { AiPanel } from "@/components/dashboard/AiPanel";
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
 import { SubscriptionPanel } from "@/components/dashboard/SubscriptionPanel";
@@ -115,7 +116,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -198,8 +199,8 @@ function DashboardPage() {
           .map(([label, target]) => (
           <button
             key={label}
-            className={`nav ${(label === "My store" && view === "store") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
-            onClick={() => (setNotice(""), label === "My store" ? setView("store") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
+            className={`nav ${(label === "My store" && view === "store") || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
+            onClick={() => (setNotice(""), label === "My store" ? setView("store") : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
           >
             {label}
           </button>
@@ -216,7 +217,9 @@ function DashboardPage() {
         </div>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
-        {view === "settings" ? (
+        {view === "ai" ? (
+          <AiPanel />
+        ) : view === "settings" ? (
           <SettingsPanel />
         ) : view === "team" ? (
           <TeamPanel />
@@ -263,7 +266,7 @@ function DashboardPage() {
             <Bot size={56} />
             <strong>AI Business Assistant</strong>
             <p>Ask me anything about your business.</p>
-            <button onClick={() => soon("AI chat")}>Start chat</button>
+            {canManage() ? <button onClick={() => setView("ai")}>Start chat</button> : null}
           </section>
         </div>
         <div className="stats">
