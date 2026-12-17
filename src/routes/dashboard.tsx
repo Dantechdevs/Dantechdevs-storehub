@@ -4,6 +4,8 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { AiPanel } from "@/components/dashboard/AiPanel";
+import { ProductsPanel } from "@/components/dashboard/ProductsPanel";
+import { QrLink } from "@/components/dashboard/QrLink";
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
 import { SubscriptionPanel } from "@/components/dashboard/SubscriptionPanel";
@@ -116,7 +118,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -167,6 +169,7 @@ function DashboardPage() {
             <span><CircleCheck className="active" style={{ display: "inline" }} /> <strong>{store.name}</strong></span>
             <span className="tag">{store.status}</span>
           </p>
+          <QrLink url={storeUrl} title={store.name} file={store.name} />
           <p className="muted">{store.products} products listed · customers see products, prices and stock.</p>
           <p className="row">
             <code>{storeUrl}</code>
@@ -199,8 +202,8 @@ function DashboardPage() {
           .map(([label, target]) => (
           <button
             key={label}
-            className={`nav ${(label === "My store" && view === "store") || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
-            onClick={() => (setNotice(""), label === "My store" ? setView("store") : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
+            className={`nav ${(label === "My store" && view === "store") || (label === "Products" && view === "products") || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
+            onClick={() => (setNotice(""), label === "My store" ? setView("store") : label === "Products" ? setView("products") : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
           >
             {label}
           </button>
@@ -217,7 +220,9 @@ function DashboardPage() {
         </div>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
-        {view === "ai" ? (
+        {view === "products" ? (
+          <ProductsPanel storeUrl={storeUrl} />
+        ) : view === "ai" ? (
           <AiPanel />
         ) : view === "settings" ? (
           <SettingsPanel />
@@ -228,7 +233,7 @@ function DashboardPage() {
         ) : view === "subscription" ? (
           <SubscriptionPanel />
         ) : view === "marketing" ? (
-          <MarketingPanel />
+          <MarketingPanel storeUrl={storeUrl} />
         ) : view === "store" ? (
           storeCard
         ) : (

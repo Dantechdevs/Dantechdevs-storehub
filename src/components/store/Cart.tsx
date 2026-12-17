@@ -96,6 +96,11 @@ export function useCart(slug: string) {
 export function CartPanel({ shop }: { shop: ReturnType<typeof useCart> }) {
   const { cart, order, busy, error } = shop;
   const [form, setForm] = useState<CheckoutInput>({ name: "", phone: "", address_line: "" });
+  // A coupon QR code opens the store with ?coupon=CODE.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("coupon");
+    if (code) setForm((f) => ({ ...f, coupon_code: code }));
+  }, []);
   const alert = error ? <p role="alert" className="suspended">{error}</p> : null;
 
   if (order) {

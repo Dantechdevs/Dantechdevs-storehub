@@ -18,6 +18,8 @@ function StorePage() {
   const [info, setInfo] = useState<StoreInfo | null>(null);
   const [list, setList] = useState<Paginated<StoreProduct> | null>(null);
   const [search, setSearch] = useState("");
+  // A product QR code opens the store with ?q=name. Read it after mounting, as the server has no window.
+  useEffect(() => setSearch(new URLSearchParams(window.location.search).get("q") ?? ""), []);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
 

@@ -1,3 +1,4 @@
+import { QrLink } from "@/components/dashboard/QrLink";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { FormNotice } from "@/components/site/FormNotice";
@@ -47,7 +48,7 @@ function toInput(f: Form): CouponInput {
   };
 }
 
-export function MarketingPanel() {
+export function MarketingPanel({ storeUrl }: { storeUrl: string }) {
   const { state, submit, isSubmitting } = useApiSubmit();
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
@@ -130,7 +131,8 @@ export function MarketingPanel() {
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {coupons === null && !error ? <p className="muted">Loading…</p> : null}
         {coupons?.map((c) => (
-          <p key={c.id} className="row" style={{ padding: "12px 0", borderTop: "1px solid #e5e7eb", alignItems: "center" }}>
+          <div key={c.id}>
+          <p className="row" style={{ padding: "12px 0", borderTop: "1px solid #e5e7eb", alignItems: "center" }}>
             <span>
               <strong>{c.code}</strong> <span className="tag">{stateOf(c)}</span>
               <br />
@@ -150,6 +152,8 @@ export function MarketingPanel() {
               <button type="button" disabled={isSubmitting} onClick={() => void remove(c)}>Delete</button>
             </span>
           </p>
+          {storeUrl && isOn(c) ? <QrLink url={`${storeUrl}?coupon=${encodeURIComponent(c.code)}`} title={`Coupon ${c.code}`} file={c.code} /> : null}
+          </div>
         ))}
         {coupons && coupons.length === 0 ? <p className="muted">No coupons yet. Create one below.</p> : null}
         {total !== null && coupons && total > coupons.length ? (
