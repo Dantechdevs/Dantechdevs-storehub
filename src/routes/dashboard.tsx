@@ -4,7 +4,7 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { AiPanel } from "@/components/dashboard/AiPanel";
-import { ProductsPanel } from "@/components/dashboard/ProductsPanel";
+import { Customers, Orders, Products, Stock } from "@/components/dashboard/Manage";
 import { QrLink } from "@/components/dashboard/QrLink";
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
@@ -118,7 +118,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products" | "orders" | "customers" | "inventory">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -202,8 +202,8 @@ function DashboardPage() {
           .map(([label, target]) => (
           <button
             key={label}
-            className={`nav ${(label === "My store" && view === "store") || (label === "Products" && view === "products") || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
-            onClick={() => (setNotice(""), label === "My store" ? setView("store") : label === "Products" ? setView("products") : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
+            className={`nav ${(label === "My store" && view === "store") || label.toLowerCase() === view || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
+            onClick={() => (setNotice(""), label === "My store" ? setView("store") : ["Products", "Orders", "Customers", "Inventory"].includes(label) ? setView(label.toLowerCase() as typeof view) : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : target ? jump(target) : soon(label))}
           >
             {label}
           </button>
@@ -221,7 +221,13 @@ function DashboardPage() {
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
         {view === "products" ? (
-          <ProductsPanel storeUrl={storeUrl} />
+          <Products storeUrl={storeUrl} />
+        ) : view === "orders" ? (
+          <Orders>{data ? <SalesPanel products={data.products} orders={data.orders} onChange={load} /> : null}</Orders>
+        ) : view === "customers" ? (
+          <Customers />
+        ) : view === "inventory" ? (
+          <Stock />
         ) : view === "ai" ? (
           <AiPanel />
         ) : view === "settings" ? (

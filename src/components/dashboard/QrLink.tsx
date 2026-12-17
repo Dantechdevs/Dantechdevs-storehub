@@ -2,8 +2,8 @@ import { QRCodeCanvas } from "qrcode.react";
 import { useRef, useState } from "react";
 
 /** A button that opens a scannable code for a link, with download and WhatsApp share. */
-export function QrLink({ url, title, file }: { url: string; title: string; file: string }) {
-  const [open, setOpen] = useState(false);
+export function QrLink({ url, title, file, shown = false }: { url: string; title: string; file: string; shown?: boolean }) {
+  const [open, setOpen] = useState(shown);
   const box = useRef<HTMLDivElement>(null);
   function download() {
     const canvas = box.current?.querySelector("canvas");

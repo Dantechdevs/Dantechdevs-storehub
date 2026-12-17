@@ -1,0 +1,216 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { QrLink } from "@/components/dashboard/QrLink";
+import { api, apiRequest, getList } from "@/lib/api/client";
+import { describeApiError } from "@/lib/api";
+
+type Row = Record<string, any>;
+const box = "w-full rounded-lg border bg-white p-2 text-sm text-black";
+const grid = "grid gap-3 sm:grid-cols-2 xl:grid-cols-3";
+const main = "rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
+const soft = "rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50";
+const ksh = (v: unknown) => `KSh ${Number(v).toLocaleString("en-KE")}`;
+
+/** Loads up to 5 pages of a list, and runs changes while showing errors. */
+function useRows(path: string) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    const all: Row[] = [];
+    for (let page = 1; page <= 5; page++) {
+      const r = await getList<Row>(path, { page });
+      all.push(...r.data);
+      if (page >= r.meta.last_page) break;
+    }
+    setRows(all);
+  }, [path]);
+  useEffect(() => void load().catch((e) => setError(describeApiError(e))), [load]);
+  async function act(work: () => Promise<unknown>) {
+    setError("");
+    try {
+      await work();
+      await load();
+      return true;
+    } catch (e) {
+      setError(describeApiError(e));
+      return false;
+    }
+  }
+  return { rows, error, act };
+}
+
+function Page({ title, search, setSearch, error, action, children }: {
+  title: string; search: string; setSearch: (v: string) => void; error: string; action?: ReactNode; children: ReactNode;
+}) {
+  return (
+    <div className="space-y-3">
+      <section className="card space-y-3">
+        <div className="row"><h2>{title}</h2>{action}</div>
+        <input className={box} aria-label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}`} value={search} onChange={(e) => setSearch(e.target.value)} />
+        {error ? <p role="alert" className="suspended">{error}</p> : null}
+      </section>
+      {children}
+    </div>
+  );
+}
+const has = (text: unknown, q: string) => String(text ?? "").toLowerCase().includes(q.toLowerCase());
+
+export function Products({ storeUrl }: { storeUrl: string }) {
+  const { rows, error, act } = useRows("products");
+  const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<Row | null>(null);
+  const fields = [["name", "Name"], ["sku", "SKU"], ["selling_price", "Selling price"], ["cost_price", "Cost price"], ["description", "Description"]] as const;
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const { id, category_id, name, sku, selling_price, cost_price, description } = edit!;
+    const body = { name, sku, selling_price, cost_price: cost_price || 0, description: description || null };
+    const ok = await act(() => (id ? apiRequest(`products/${id}`, { method: "PUT", body }) : api.post("products", body)));
+    if (ok) setEdit(null);
+  }
+  return (
+    <Page title="Products" search={q} setSearch={setQ} error={error} action={<button className={main} onClick={() => setEdit({})}>Add product</button>}>
+      {edit ? (
+        <form className="card space-y-2" onSubmit={save}>
+          <h2>{edit["id"] ? "Edit product" : "New product"}</h2>
+          {fields.map(([key, label]) => (
+            <label key={key} className="block text-sm">{label}
+              <input className={box} required={!["cost_price", "description"].includes(key)} value={edit[key] ?? ""}
+                type={key.endsWith("price") ? "number" : "text"} min="0" step="0.01" onChange={(e) => setEdit({ ...edit, [key]: e.target.value })} />
+            </label>
+          ))}
+          <button className={main}>Save</button> <button type="button" className={soft} onClick={() => setEdit(null)}>Cancel</button>
+        </form>
+      ) : null}
+      <div className={grid}>
+        {rows.filter((p) => has(`${p["name"]} ${p["sku"]}`, q)).map((p) => (
+          <article key={p["id"]} className="card space-y-2">
+            <h2>{p["name"]}</h2>
+            <p className="muted">{p["sku"]}</p>
+            <p><strong>{ksh(p["selling_price"])}</strong></p>
+            {storeUrl ? <QrLink shown url={`${storeUrl}?q=${encodeURIComponent(p["name"])}`} title={p["name"]} file={p["name"]} /> : null}
+            <p className="row">
+              <button className={soft} onClick={() => (setEdit(p), window.scrollTo(0, 0))}>Edit</button>
+              <button className={`${soft} text-red-600`} onClick={() => window.confirm(`Delete ${p["name"]}?`) && void act(() => apiRequest(`products/${p["id"]}`, { method: "DELETE" }))}>Delete</button>
+            </p>
+          </article>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+async function receipt(id: number) {
+  const win = window.open("", "_blank"); // open before waiting, or the browser blocks it
+  if (!win) return;
+  const { data: o } = await api.get<{ data: Row }>(`orders/${id}`);
+  const doc = win.document;
+  const line = (text: string) => doc.body.appendChild(Object.assign(doc.createElement("p"), { textContent: text }));
+  line(`Receipt ${o["order_number"]} · ${new Date(o["created_at"]).toLocaleString("en-KE")}`);
+  (o["items"] as Row[]).forEach((i) => line(`${i["quantity"]} × ${i["name"]} = ${ksh(i["line_total"])}`));
+  line(`Total ${ksh(o["total"])} (${o["payment_status"]})`);
+  win.print();
+}
+
+export function Orders({ children }: { children?: ReactNode }) {
+  const { rows, error, act } = useRows("orders");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("all");
+  return (
+    <Page title="Orders" search={q} setSearch={setQ} error={error}>
+      <p className="row">{["all", "pending", "completed", "cancelled"].map((s) => <button key={s} className={status === s ? main : soft} onClick={() => setStatus(s)}>{s}</button>)}</p>
+      <div className={grid}>
+        {rows.filter((o) => (status === "all" || o["status"] === status) && has(o["order_number"], q)).map((o) => (
+          <article key={o["id"]} className="card space-y-2">
+            <p className="row"><strong>{o["order_number"]}</strong><span className="tag">{o["status"]}</span></p>
+            <p className="row"><span>{ksh(o["total"])}</span><span className={o["payment_status"] === "paid" ? "active" : "suspended"}>{o["payment_status"]}</span></p>
+            <p className="row">
+              <button className={soft} onClick={() => void act(() => receipt(o["id"]))}>Print receipt</button>
+              {o["status"] === "pending" ? <>
+                <button className={soft} onClick={() => void act(() => api.post(`orders/${o["id"]}/complete`))}>Complete</button>
+                <button className={soft} onClick={() => window.confirm("Cancel this order?") && void act(() => api.post(`orders/${o["id"]}/cancel`))}>Cancel</button>
+              </> : null}
+            </p>
+          </article>
+        ))}
+      </div>
+      {children}
+    </Page>
+  );
+}
+
+export function Customers() {
+  const { rows, error, act } = useRows("customers");
+  const orders = useRows("orders").rows;
+  const [q, setQ] = useState("");
+  const [form, setForm] = useState({ name: "", phone: "", email: "" });
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (await act(() => api.post("customers", { ...form, email: form.email || null }))) setForm({ name: "", phone: "", email: "" });
+  }
+  return (
+    <Page title="Customers" search={q} setSearch={setQ} error={error}>
+      <form className="card grid gap-2 sm:grid-cols-4" onSubmit={add}>
+        {(["name", "phone", "email"] as const).map((k) => <input key={k} className={box} aria-label={k} placeholder={k} required={k !== "email"} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />)}
+        <button className={main}>Add customer</button>
+      </form>
+      <div className={grid}>
+        {rows.filter((c) => has(`${c["name"]} ${c["phone"]}`, q)).map((c) => {
+          const history = orders.filter((o) => o["customer_id"] === c["id"]);
+          const phone = String(c["phone"] ?? "").replace(/\D/g, "").replace(/^0/, "254");
+          return (
+            <article key={c["id"]} className="card space-y-2">
+              <h2>{c["name"]}</h2>
+              <p className="muted">{c["phone"]} {c["email"]}</p>
+              <details><summary>{history.length} recent orders</summary>
+                {history.map((o) => <p key={o["id"]} className="row"><span>{o["order_number"]}</span><span>{ksh(o["total"])}</span></p>)}
+              </details>
+              {phone ? <a className={soft} href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+            </article>
+          );
+        })}
+      </div>
+    </Page>
+  );
+}
+
+export function Stock() {
+  const { rows, error, act } = useRows("inventory");
+  const products = useRows("products").rows;
+  const places = useRows("locations").rows;
+  const [q, setQ] = useState("");
+  const [low, setLow] = useState(false);
+  const [f, setF] = useState({ product_id: "", location_id: "", quantity: "", note: "" });
+  const name = (list: Row[], id: unknown) => list.find((x) => x["id"] === id)?.["name"] ?? `#${id}`;
+  // A handheld scanner types the QR link into the box: keep only the product name.
+  const scan = (v: string) => setQ(v.includes("?q=") ? decodeURIComponent(v.split("?q=")[1]!) : v);
+  async function move(kind: "receive" | "adjust") {
+    const body = { product_id: Number(f.product_id), location_id: Number(f.location_id || places[0]?.["id"]), quantity: Number(f.quantity), note: f.note || null };
+    if (await act(() => api.post(`inventory/${kind}`, body))) setF({ ...f, quantity: "", note: "" });
+  }
+  return (
+    <Page title="Inventory" search={q} setSearch={scan} error={error} action={<button className={low ? main : soft} aria-pressed={low} onClick={() => setLow(!low)}>Low stock only</button>}>
+      <section className="card grid gap-2 sm:grid-cols-4">
+        {([["product_id", "Product", products], ["location_id", "Location", places]] as const).map(([k, label, list]) => (
+          <select key={k} className={box} aria-label={label} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
+            <option value="">{label}</option>{list.map((x) => <option key={x["id"]} value={x["id"]}>{x["name"]}</option>)}
+          </select>
+        ))}
+        <input className={box} type="number" aria-label="Quantity" placeholder="Quantity" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
+        <input className={box} aria-label="Note" placeholder="Note (needed to adjust)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <button className={main} disabled={!f.product_id || !(Number(f.quantity) > 0)} onClick={() => void move("receive")}>Receive stock</button>
+        <button className={soft} disabled={!f.product_id || !Number(f.quantity) || !f.note} onClick={() => void move("adjust")}>Adjust (+ or −)</button>
+      </section>
+      <div className={grid}>
+        {rows.filter((r) => (!low || r["quantity"] <= r["reorder_level"]) && has(name(products, r["product_id"]), q)).map((r) => (
+          <article key={r["id"]} className="card space-y-2">
+            <h2>{name(products, r["product_id"])}</h2>
+            <p className="row"><span>{name(places, r["location_id"])}</span><strong className={r["quantity"] <= r["reorder_level"] ? "suspended" : "active"}>{r["quantity"]} in stock</strong></p>
+            <label className="block text-sm">Reorder level
+              <input className={box} type="number" min="0" defaultValue={r["reorder_level"]}
+                onBlur={(e) => Number(e.target.value) !== r["reorder_level"] && void act(() => apiRequest(`inventory/${r["id"]}/reorder-level`, { method: "PUT", body: { reorder_level: Number(e.target.value) } }))} />
+            </label>
+          </article>
+        ))}
+      </div>
+    </Page>
+  );
+}
