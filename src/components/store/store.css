@@ -12,3 +12,16 @@
 @keyframes shimmer{to{background-position:-200% 0}}
 .shop .skeleton{background:linear-gradient(90deg,#e2e8f0 25%,#f1f5f9 50%,#e2e8f0 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:16px;height:300px}
 @media(prefers-reduced-motion:reduce){.shop .product,.shop .skeleton{transition:none;animation:none}}
+
+/* Category sidebar: a light panel, not the dashboard's dark sidebar */
+.shop aside{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:16px;padding:12px;min-height:0;height:auto;width:auto;display:block;overflow:visible;box-shadow:0 1px 2px #0f172a0d}
+.shop aside button:not([aria-pressed="true"]){background:transparent}
+.shop aside button:not([aria-pressed="true"]):hover{background:#f1f5f9}
+@media(min-width:1024px){.shop aside{position:sticky;top:16px;align-self:start}}
+
+/* Category sidebar as a full-height left rail, not a floating card */
+.shop aside{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 20px 0 0}
+@media(min-width:1024px){
+  .shop aside{border-right:1px solid #e2e8f0;align-self:stretch;position:static}
+  .shop aside>div{position:sticky;top:16px}
+}

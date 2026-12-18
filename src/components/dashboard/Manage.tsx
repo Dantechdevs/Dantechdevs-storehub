@@ -118,6 +118,24 @@ export function Products({ storeUrl }: { storeUrl: string }) {
       <div className={grid}>
         {rows.filter((p) => has(`${p["name"]} ${p["sku"]}`, q)).map((p) => (
           <article key={p["id"]} className="card space-y-2">
+            <div className="relative grid h-36 place-items-center overflow-hidden rounded-lg bg-slate-100 text-4xl font-bold text-slate-300">
+              {p["image_url"] ? <img src={p["image_url"]} alt={p["name"]} className="absolute inset-0 h-full w-full object-cover" /> : String(p["name"]).charAt(0).toUpperCase()}
+            </div>
+            <p className="row">
+              <label className={`${soft} cursor-pointer`}>
+                {p["image_url"] ? "Change photo" : "Add photo"}
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (file.size > 2 * 1024 * 1024) return window.alert("Photos must be 2 MB or smaller.");
+                  const fd = new FormData();
+                  fd.append("image", file);
+                  void act(() => apiRequest(`products/${p["id"]}/image`, { method: "POST", body: fd }));
+                }} />
+              </label>
+              {p["image_url"] ? <button className={soft} onClick={() => void act(() => apiRequest(`products/${p["id"]}/image`, { method: "DELETE" }))}>Remove</button> : null}
+            </p>
             <h2>{p["name"]}</h2>
             <p className="muted">{p["sku"]}</p>
             <p><strong>{ksh(p["selling_price"])}</strong></p>

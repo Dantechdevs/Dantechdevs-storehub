@@ -42,6 +42,7 @@ export interface Product {
   selling_price: string;
   cost_price: string;
   category_id: Id | null;
+  image_url?: string | null;
 }
 
 export interface Customer {

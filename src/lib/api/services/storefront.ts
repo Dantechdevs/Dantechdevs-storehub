@@ -19,6 +19,7 @@ export interface StoreProduct {
   price: string;
   in_stock: boolean;
   category_id: number | null;
+  image_url?: string | null;
 }
 
 export interface StoreCategory {

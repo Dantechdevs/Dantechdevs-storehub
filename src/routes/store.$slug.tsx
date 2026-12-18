@@ -77,7 +77,7 @@ function StorePage() {
             <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
               {[{ id: null, name: "All products", products_count: null }, ...cats].map((c) => (
                 <button key={c.name} aria-pressed={category === c.id} onClick={() => pick(c.id)}
-                  className={`flex flex-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium transition ${category === c.id ? "bg-indigo-600 text-white" : "bg-white text-slate-700 hover:bg-slate-100"}`}>
+                  className={`flex flex-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium transition ${category === c.id ? "bg-indigo-600 text-white" : c.products_count === 0 ? "bg-white text-slate-400 hover:bg-slate-100" : "bg-white text-slate-700 hover:bg-slate-100"}`}>
                   <span>{c.name}</span>{c.products_count !== null ? <span className="text-xs opacity-70">{c.products_count}</span> : null}
                 </button>
               ))}
@@ -99,8 +99,8 @@ function StorePage() {
             const n = inCart(p.id);
             return (
               <article key={p.id} className="product card flex flex-col overflow-hidden">
-                <div aria-hidden="true" className={`relative grid h-40 place-items-center text-6xl font-bold ${tints[p.id % tints.length]}`}>
-                  {p.name.charAt(0).toUpperCase()}
+                <div aria-hidden={p.image_url ? undefined : "true"} className={`relative grid h-40 place-items-center text-6xl font-bold ${tints[p.id % tints.length]}`}>
+                  {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : p.name.charAt(0).toUpperCase()}
                   {!p.in_stock ? <span className="absolute left-3 top-3 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Sold out</span> : null}
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-4">
