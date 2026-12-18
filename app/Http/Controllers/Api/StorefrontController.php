@@ -22,7 +22,7 @@ class StorefrontController
             'latitude' => $business->latitude, 'longitude' => $business->longitude,
             // Listed one by one, so a private setting added later is not published by accident.
             'settings' => (object) array_intersect_key($business->settings ?? [],
-                array_flip(['brand_colour', 'whatsapp', 'instagram', 'facebook', 'hours'])),
+                array_flip(['brand_colour', 'whatsapp', 'instagram', 'facebook', 'hours', 'shop_type'])),
         ]];
     }
 
