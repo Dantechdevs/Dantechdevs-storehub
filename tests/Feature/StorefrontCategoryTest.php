@@ -26,7 +26,8 @@ class StorefrontCategoryTest extends TestCase
         Tenant::forget();
 
         $this->getJson('/api/v1/stores/a/categories')->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Shoes')->assertJsonPath('data.0.products_count', 1);
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.0.name', 'Empty')->assertJsonPath('data.0.products_count', 0)
+            ->assertJsonPath('data.1.name', 'Shoes')->assertJsonPath('data.1.products_count', 1);
         $this->getJson("/api/v1/stores/a/products?category={$shoes->id}")->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Boot');
         $this->getJson('/api/v1/stores/a/products?sort=price_desc')->assertOk()->assertJsonPath('data.0.name', 'Boot');

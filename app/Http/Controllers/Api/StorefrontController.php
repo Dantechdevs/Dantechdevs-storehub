@@ -34,7 +34,7 @@ class StorefrontController
         Tenant::set($business->id);
         try {
             return Product::query()
-                ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id'])
+                ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id', 'image_url'])
                 ->addSelect(['stock' => Inventory::query()->selectRaw('COALESCE(SUM(quantity), 0)')
                     ->whereColumn('product_id', 'products.id')])
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
@@ -48,14 +48,14 @@ class StorefrontController
                 ->paginate(12)
                 ->through(fn ($p) => [
                     'id' => $p->id, 'name' => $p->name, 'description' => $p->description,
-                    'price' => $p->selling_price, 'category_id' => $p->category_id, 'in_stock' => (int) $p->stock > 0,
+                    'price' => $p->selling_price, 'category_id' => $p->category_id, 'image_url' => $p->image_url, 'in_stock' => (int) $p->stock > 0,
                 ]);
         } finally {
             Tenant::forget();
         }
     }
 
-    /** Categories that have at least one product, with how many. */
+    /** Every category of the store, with how many products it has (empty ones show 0). */
     public function categories(string $slug)
     {
         $business = $this->open($slug);
@@ -63,7 +63,7 @@ class StorefrontController
         try {
             return ['data' => Category::query()->select(['id', 'name'])
                 ->addSelect(['products_count' => Product::query()->selectRaw('COUNT(*)')->whereColumn('category_id', 'categories.id')])
-                ->orderBy('name')->get()->filter(fn ($c) => (int) $c->products_count > 0)->values()];
+                ->orderBy('name')->get()];
         } finally {
             Tenant::forget();
         }

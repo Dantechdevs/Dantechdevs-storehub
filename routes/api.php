@@ -46,6 +46,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware([SetTenant::class, EnsureSubscribed::class])->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
+            Route::post('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'store']);
+            Route::delete('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'destroy']);
 
             Route::get('my-store', MyStoreController::class);
             require __DIR__.'/tenant_team.php';
