@@ -838,6 +838,34 @@
                 ]
             }
         },
+        "/orders/{id}/pay-cash": {
+            "post": {
+                "summary": "Record a cash payment at the till",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
         "/orders/{id}/pay": {
             "post": {
                 "summary": "Send M-Pesa prompt",
@@ -1053,6 +1081,27 @@
         "/stores/{slug}": {
             "get": {
                 "summary": "Public store details (no login)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/stores/{slug}/categories": {
+            "get": {
+                "summary": "Public categories that have products",
                 "responses": {
                     "200": {
                         "description": "Success"

@@ -26,6 +26,8 @@ Route::prefix('v1')->group(function () {
         Route::get('stores/{slug}/products', 'products');
     });
 
+    Route::middleware('throttle:60,1,store-categories')->get('stores/{slug}/categories', [StorefrontController::class, 'categories']);
+
     Route::middleware('throttle:5,1')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register']);
         Route::post('auth/login', [AuthController::class, 'login']);
@@ -69,6 +71,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('orders/{id}', 'show');
                 Route::post('orders/{id}/complete', 'complete');
                 Route::post('orders/{id}/cancel', 'cancel');
+                Route::post('orders/{id}/pay-cash', 'payCash');
             });
 
             Route::controller(InventoryController::class)->group(function () {

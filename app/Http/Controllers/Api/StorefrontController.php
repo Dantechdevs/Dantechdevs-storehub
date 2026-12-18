@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Business;
+use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\Product;
 use App\Support\Tenant;
@@ -33,16 +34,36 @@ class StorefrontController
         Tenant::set($business->id);
         try {
             return Product::query()
-                ->addSelect(['id', 'name', 'description', 'selling_price'])
+                ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id'])
                 ->addSelect(['stock' => Inventory::query()->selectRaw('COALESCE(SUM(quantity), 0)')
                     ->whereColumn('product_id', 'products.id')])
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
-                ->orderBy('name')
+                ->when($request->filled('category'), fn ($q) => $q->where('category_id', (int) $request->query('category')))
+                ->when(true, fn ($q) => match ((string) $request->query('sort')) {
+                    'price_asc' => $q->orderBy('selling_price')->orderBy('name'),
+                    'price_desc' => $q->orderByDesc('selling_price')->orderBy('name'),
+                    'newest' => $q->orderByDesc('id'),
+                    default => $q->orderBy('name'),
+                })
                 ->paginate(12)
                 ->through(fn ($p) => [
                     'id' => $p->id, 'name' => $p->name, 'description' => $p->description,
-                    'price' => $p->selling_price, 'in_stock' => (int) $p->stock > 0,
+                    'price' => $p->selling_price, 'category_id' => $p->category_id, 'in_stock' => (int) $p->stock > 0,
                 ]);
+        } finally {
+            Tenant::forget();
+        }
+    }
+
+    /** Categories that have at least one product, with how many. */
+    public function categories(string $slug)
+    {
+        $business = $this->open($slug);
+        Tenant::set($business->id);
+        try {
+            return ['data' => Category::query()->select(['id', 'name'])
+                ->addSelect(['products_count' => Product::query()->selectRaw('COUNT(*)')->whereColumn('category_id', 'categories.id')])
+                ->orderBy('name')->get()->filter(fn ($c) => (int) $c->products_count > 0)->values()];
         } finally {
             Tenant::forget();
         }

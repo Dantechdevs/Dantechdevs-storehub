@@ -67,6 +67,19 @@ class OrderController
         return ['data' => $orders->changeStatus($id, 'completed', $request->user()->id)];
     }
 
+    /** Records cash taken at the till. The order must still be pending and unpaid. */
+    public function payCash(Request $request, int $id)
+    {
+        $this->authorizeSales($request);
+        $paid = Order::whereKey($id)->where('status', 'pending')->where('payment_status', 'unpaid')
+            ->whereDoesntHave('payments', fn ($p) => $p->where('status', 'pending'))
+            ->update(['payment_status' => 'paid']);
+        abort_if($paid === 0, 422, 'This order cannot be paid in cash.');
+        Audit::log('order.pay_cash', 'order', $id, []);
+
+        return ['data' => Order::findOrFail($id)];
+    }
+
     public function cancel(Request $request, OrderService $orders, int $id)
     {
         $this->authorizeSales($request);
