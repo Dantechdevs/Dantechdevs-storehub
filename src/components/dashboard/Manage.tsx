@@ -4,10 +4,10 @@ import { api, apiRequest, getList } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api";
 
 type Row = Record<string, any>;
-const box = "w-full rounded-lg border bg-white p-2 text-sm text-black";
+const box = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
 const grid = "grid gap-3 sm:grid-cols-2 xl:grid-cols-3";
-const main = "rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
-const soft = "rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50";
+const main = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
+const soft = "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100 disabled:opacity-50";
 const ksh = (v: unknown) => `KSh ${Number(v).toLocaleString("en-KE")}`;
 
 /** Loads up to 5 pages of a list, and runs changes while showing errors. */
@@ -56,13 +56,14 @@ const has = (text: unknown, q: string) => String(text ?? "").toLowerCase().inclu
 
 export function Products({ storeUrl }: { storeUrl: string }) {
   const { rows, error, act } = useRows("products");
+  const cats = useRows("categories");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Row | null>(null);
   const fields = [["name", "Name"], ["sku", "SKU"], ["selling_price", "Selling price"], ["cost_price", "Cost price"], ["description", "Description"]] as const;
   async function save(e: FormEvent) {
     e.preventDefault();
     const { id, category_id, name, sku, selling_price, cost_price, description } = edit!;
-    const body = { name, sku, selling_price, cost_price: cost_price || 0, description: description || null };
+    const body = { category_id: category_id ? Number(category_id) : null, name, sku, selling_price, cost_price: cost_price || 0, description: description || null };
     const ok = await act(() => (id ? apiRequest(`products/${id}`, { method: "PUT", body }) : api.post("products", body)));
     if (ok) setEdit(null);
   }
@@ -77,6 +78,12 @@ export function Products({ storeUrl }: { storeUrl: string }) {
                 type={key.endsWith("price") ? "number" : "text"} min="0" step="0.01" onChange={(e) => setEdit({ ...edit, [key]: e.target.value })} />
             </label>
           ))}
+          <label className="block text-sm">Category
+            <select className={box} value={edit["category_id"] ?? ""} onChange={(e) => setEdit({ ...edit, category_id: e.target.value })}>
+              <option value="">No category</option>{cats.rows.map((c) => <option key={c["id"]} value={c["id"]}>{c["name"]}</option>)}
+            </select>
+          </label>
+          <button type="button" className={soft} onClick={() => { const name = window.prompt("New category name"); if (name) void cats.act(() => api.post("categories", { name })); }}>New category</button>
           <button className={main}>Save</button> <button type="button" className={soft} onClick={() => setEdit(null)}>Cancel</button>
         </form>
       ) : null}

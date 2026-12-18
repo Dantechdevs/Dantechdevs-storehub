@@ -18,6 +18,13 @@ export interface StoreProduct {
   description: string | null;
   price: string;
   in_stock: boolean;
+  category_id: number | null;
+}
+
+export interface StoreCategory {
+  id: number;
+  name: string;
+  products_count: number;
 }
 
 export interface MyStore extends StoreInfo {
@@ -27,7 +34,8 @@ export interface MyStore extends StoreInfo {
 
 export const storefrontService = {
   info: (slug: string) => api.get<{ data: StoreInfo }>(`stores/${encodeURIComponent(slug)}`),
-  products: (slug: string, page: number, search: string) =>
-    getList<StoreProduct>(`stores/${encodeURIComponent(slug)}/products`, { page, search }),
+  products: (slug: string, page: number, search: string, category?: number | null, sort?: string) =>
+    getList<StoreProduct>(`stores/${encodeURIComponent(slug)}/products`, { page, search, category, sort }),
+  categories: (slug: string) => api.get<{ data: StoreCategory[] }>(`stores/${encodeURIComponent(slug)}/categories`),
   mine: () => api.get<{ data: MyStore }>("my-store"),
 };

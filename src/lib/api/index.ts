@@ -16,7 +16,7 @@ export { subscriptionService } from "./services/subscriptions";
 export { aiService } from "./services/ai";
 export { reportService } from "./services/reports";
 export { storefrontService } from "./services/storefront";
-export type { MyStore, StoreInfo, StoreProduct } from "./services/storefront";
+export type { MyStore, StoreCategory, StoreInfo, StoreProduct } from "./services/storefront";
 export { superAdminService } from "./services/superadmin";
 export type { PlatformBusiness, PlatformOverview } from "./services/superadmin";
 export { contactService } from "./services/contact";
