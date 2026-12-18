@@ -14,6 +14,7 @@ const ksh = (v: unknown) => `KSh ${Number(v).toLocaleString("en-KE")}`;
 function useRows(path: string) {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const load = useCallback(async () => {
     const all: Row[] = [];
     for (let page = 1; page <= 5; page++) {
@@ -22,6 +23,7 @@ function useRows(path: string) {
       if (page >= r.meta.last_page) break;
     }
     setRows(all);
+    setLoaded(true);
   }, [path]);
   useEffect(() => void load().catch((e) => setError(describeApiError(e))), [load]);
   async function act(work: () => Promise<unknown>) {
@@ -35,7 +37,7 @@ function useRows(path: string) {
       return false;
     }
   }
-  return { rows, error, act };
+  return { rows, error, act, loaded };
 }
 
 function Page({ title, search, setSearch, error, action, children }: {
@@ -54,6 +56,31 @@ function Page({ title, search, setSearch, error, action, children }: {
 }
 const has = (text: unknown, q: string) => String(text ?? "").toLowerCase().includes(q.toLowerCase());
 
+/** First-run helper: pick the kind of shop and get matching starter categories. */
+function ShopTypePicker({ onDone }: { onDone: () => Promise<boolean> }) {
+  const [types, setTypes] = useState<{ key: string; label: string; categories: string[] }[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api.get<{ data: { types: typeof types } }>("settings/shop-type").then((r) => setTypes(r.data.types)).catch((e) => setError(describeApiError(e)));
+  }, []);
+  return (
+    <section className="card space-y-3">
+      <h2>What kind of shop do you run?</h2>
+      <p className="muted">We will add starter categories for your shop. You can rename or add more later.</p>
+      {error ? <p role="alert" className="suspended">{error}</p> : null}
+      <div className={grid}>
+        {types.map((t) => (
+          <button key={t.key} className="rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-indigo-400"
+            onClick={() => void api.post("settings/shop-type", { type: t.key }).then(onDone).catch((e) => setError(describeApiError(e)))}>
+            <strong className="block">{t.label}</strong>
+            <span className="muted">{t.categories.join(", ")}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Products({ storeUrl }: { storeUrl: string }) {
   const { rows, error, act } = useRows("products");
   const cats = useRows("categories");
@@ -69,6 +96,7 @@ export function Products({ storeUrl }: { storeUrl: string }) {
   }
   return (
     <Page title="Products" search={q} setSearch={setQ} error={error} action={<button className={main} onClick={() => setEdit({})}>Add product</button>}>
+      {cats.loaded && cats.rows.length === 0 && !edit ? <ShopTypePicker onDone={() => cats.act(async () => {})} /> : null}
       {edit ? (
         <form className="card space-y-2" onSubmit={save}>
           <h2>{edit["id"] ? "Edit product" : "New product"}</h2>
