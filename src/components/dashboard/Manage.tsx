@@ -119,7 +119,7 @@ export function Products({ storeUrl }: { storeUrl: string }) {
         {rows.filter((p) => has(`${p["name"]} ${p["sku"]}`, q)).map((p) => (
           <article key={p["id"]} className="card space-y-2">
             <div className="relative grid h-36 place-items-center overflow-hidden rounded-lg bg-slate-100 text-4xl font-bold text-slate-300">
-              {p["image_url"] ? <img src={p["image_url"]} alt={p["name"]} className="absolute inset-0 h-full w-full object-cover" /> : String(p["name"]).charAt(0).toUpperCase()}
+              {p["image_url"] ? <img src={p["image_url"]} alt={p["name"]} className="absolute inset-0 h-full w-full object-contain p-2" /> : String(p["name"]).charAt(0).toUpperCase()}
             </div>
             <p className="row">
               <label className={`${soft} cursor-pointer`}>

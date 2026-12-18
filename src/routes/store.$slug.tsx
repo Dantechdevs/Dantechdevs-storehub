@@ -99,8 +99,8 @@ function StorePage() {
             const n = inCart(p.id);
             return (
               <article key={p.id} className="product card flex flex-col overflow-hidden">
-                <div aria-hidden={p.image_url ? undefined : "true"} className={`relative grid h-40 place-items-center text-6xl font-bold ${tints[p.id % tints.length]}`}>
-                  {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : p.name.charAt(0).toUpperCase()}
+                <div aria-hidden={p.image_url ? undefined : "true"} className={`relative grid h-40 place-items-center text-6xl font-bold ${p.image_url ? "bg-white" : tints[p.id % tints.length]}`}>
+                  {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-2" /> : p.name.charAt(0).toUpperCase()}
                   {!p.in_stock ? <span className="absolute left-3 top-3 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Sold out</span> : null}
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-4">
