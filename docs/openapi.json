@@ -2715,6 +2715,72 @@
                     }
                 ]
             }
+        },
+        "/products/images/import": {
+            "post": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Import product photos from a zip named by SKU (owner, manager, inventory). Send commit=1 to save; without it you get a preview report only",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "zip"
+                                ],
+                                "properties": {
+                                    "zip": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "PNG, JPG or WebP files, 2 MB each, up to 300 files. File name = product SKU (or a unique product name)"
+                                    },
+                                    "commit": {
+                                        "type": "boolean",
+                                        "description": "false or missing: preview only, nothing is saved"
+                                    },
+                                    "replace_existing": {
+                                        "type": "boolean",
+                                        "description": "Overwrite photos that already exist"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Report: committed, attached, skipped, unmatched, rejected, summary"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
+            }
+        },
+        "/products/images/export": {
+            "get": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Download every product photo as a zip named by SKU (owner, manager, inventory)",
+                "responses": {
+                    "200": {
+                        "description": "application/zip"
+                    },
+                    "403": {
+                        "description": "Role not allowed"
+                    },
+                    "404": {
+                        "description": "No photos yet"
+                    }
+                }
+            }
         }
     }
 }

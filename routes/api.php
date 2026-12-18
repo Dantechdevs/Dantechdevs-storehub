@@ -45,6 +45,9 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware([SetTenant::class, EnsureSubscribed::class])->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
+            // Registered before the products resource so "images" is never read as a product id.
+            Route::post('products/images/import', [\App\Http\Controllers\Api\ProductImageBulkController::class, 'import'])->middleware('throttle:10,1,photo-import');
+            Route::get('products/images/export', [\App\Http\Controllers\Api\ProductImageBulkController::class, 'export'])->middleware('throttle:5,1,photo-export');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
             Route::post('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'store']);
             Route::delete('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'destroy']);
