@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { QrLink } from "@/components/dashboard/QrLink";
 import { api, apiRequest, getList } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api";
+import { PhotoImportCard } from "@/components/dashboard/PhotoImportCard";
 
 type Row = Record<string, any>;
 const box = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
@@ -81,10 +81,11 @@ function ShopTypePicker({ onDone }: { onDone: () => Promise<boolean> }) {
   );
 }
 
-export function Products({ storeUrl }: { storeUrl: string }) {
+export function Products(_props: { storeUrl?: string }) {
   const { rows, error, act } = useRows("products");
   const cats = useRows("categories");
   const [q, setQ] = useState("");
+  const [noPhoto, setNoPhoto] = useState(false);
   const [edit, setEdit] = useState<Row | null>(null);
   const fields = [["name", "Name"], ["sku", "SKU"], ["selling_price", "Selling price"], ["cost_price", "Cost price"], ["description", "Description"]] as const;
   async function save(e: FormEvent) {
@@ -94,8 +95,25 @@ export function Products({ storeUrl }: { storeUrl: string }) {
     const ok = await act(() => (id ? apiRequest(`products/${id}`, { method: "PUT", body }) : api.post("products", body)));
     if (ok) setEdit(null);
   }
+  const missing = rows.filter((p) => !p["image_url"]).length;
+  const onlyMissing = noPhoto && missing > 0;
   return (
     <Page title="Products" search={q} setSearch={setQ} error={error} action={<button className={main} onClick={() => setEdit({})}>Add product</button>}>
+      <PhotoImportCard />
+      {rows.length > 0 ? (
+        <section className={`card flex flex-wrap items-center justify-between gap-3 ${missing ? "border-amber-200 bg-amber-50" : "border-emerald-200 bg-emerald-50"}`}>
+          <p className={`text-sm font-medium ${missing ? "text-amber-800" : "text-emerald-800"}`}>
+            {missing
+              ? `${missing} product${missing === 1 ? "" : "s"} without a photo`
+              : "All products have photos ✓"}
+          </p>
+          {missing ? (
+            <button type="button" aria-pressed={onlyMissing} className={onlyMissing ? main : soft} onClick={() => setNoPhoto(!noPhoto)}>
+              {onlyMissing ? "Show all products" : "Show only these"}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
       {cats.loaded && cats.rows.length === 0 && !edit ? <ShopTypePicker onDone={() => cats.act(async () => {})} /> : null}
       {edit ? (
         <form className="card space-y-2" onSubmit={save}>
@@ -116,7 +134,7 @@ export function Products({ storeUrl }: { storeUrl: string }) {
         </form>
       ) : null}
       <div className={grid}>
-        {rows.filter((p) => has(`${p["name"]} ${p["sku"]}`, q)).map((p) => (
+        {rows.filter((p) => has(`${p["name"]} ${p["sku"]}`, q) && (!onlyMissing || !p["image_url"])).map((p) => (
           <article key={p["id"]} className="card space-y-2">
             <div className="relative grid h-36 place-items-center overflow-hidden rounded-lg bg-slate-100 text-4xl font-bold text-slate-300">
               {p["image_url"] ? <img src={p["image_url"]} alt={p["name"]} className="absolute inset-0 h-full w-full object-contain p-2" /> : String(p["name"]).charAt(0).toUpperCase()}
@@ -139,7 +157,6 @@ export function Products({ storeUrl }: { storeUrl: string }) {
             <h2>{p["name"]}</h2>
             <p className="muted">{p["sku"]}</p>
             <p><strong>{ksh(p["selling_price"])}</strong></p>
-            {storeUrl ? <QrLink shown url={`${storeUrl}?q=${encodeURIComponent(p["name"])}`} title={p["name"]} file={p["name"]} /> : null}
             <p className="row">
               <button className={soft} onClick={() => (setEdit(p), window.scrollTo(0, 0))}>Edit</button>
               <button className={`${soft} text-red-600`} onClick={() => window.confirm(`Delete ${p["name"]}?`) && void act(() => apiRequest(`products/${p["id"]}`, { method: "DELETE" }))}>Delete</button>
