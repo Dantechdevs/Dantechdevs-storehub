@@ -25,3 +25,7 @@
   .shop aside{border-right:1px solid #e2e8f0;align-self:stretch;position:static}
   .shop aside>div{position:sticky;top:16px}
 }
+
+/* Checkout buttons follow the shop's brand colour */
+.shop form button:not([class]):last-child,.shop #cart>button:not([class]):only-of-type{background:var(--b,#4f46e5);border-color:var(--b,#4f46e5);color:var(--bt,#fff)}
+.shop :is(button,input,a):focus-visible{outline-color:var(--b,#818cf8)}
