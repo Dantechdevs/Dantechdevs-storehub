@@ -1,0 +1,151 @@
+== SERVICES ==
+ai.ts
+auth.ts
+businesses.ts
+categories.ts
+contact.ts
+customers.ts
+inventory.ts
+orders.ts
+payments.ts
+products.ts
+reports.ts
+storefront.ts
+subscriptions.ts
+superadmin.ts
+
+== API CALLS INSIDE EACH SERVICE ==
+src/lib/api/services/ai.ts:6:  conversations: () => api.get<{ data: AiConversation[] }>("ai/conversations"),
+src/lib/api/services/ai.ts:8:    api.get<{ data: AiMessage[] }>(`ai/conversations/${conversationId}/messages`),
+src/lib/api/services/ai.ts:10:    api.post<{ data: { conversation: AiConversation; reply: AiMessage } }>("ai/chat", input),
+src/lib/api/services/ai.ts:12:    api.post<{ data: { description: string } }>("ai/product-writer", input),
+src/lib/api/services/ai.ts:14:    api.post<{ data: { copy: string } }>("ai/marketing", input),
+src/lib/api/services/ai.ts:16:    api.get<{ data: { insights: string[] } }>("ai/sales-insights", range),
+src/lib/api/services/ai.ts:17:  inventoryAdvice: () => api.get<{ data: { advice: string[] } }>("ai/inventory-advice"),
+src/lib/api/services/auth.ts:26:    const { data } = await api.post<{ data: AuthSession & { businesses: Business[]; is_super_admin?: boolean } }>("auth/login", input);
+src/lib/api/services/auth.ts:31:    const { data } = await api.post<{ data: AuthSession & { business: Business } }>("auth/register", input);
+src/lib/api/services/auth.ts:37:      await api.post<void>("auth/logout");
+src/lib/api/services/businesses.ts:6:  approve: (id: Id) => api.post<{ data: Business }>(`businesses/${id}/approve`),
+src/lib/api/services/businesses.ts:8:    api.post<{ data: Business }>(`businesses/${id}/suspend`, { reason }),
+src/lib/api/services/businesses.ts:9:  reactivate: (id: Id) => api.post<{ data: Business }>(`businesses/${id}/reactivate`),
+src/lib/api/services/businesses.ts:11:  current: () => api.get<{ data: Business }>("business"),
+src/lib/api/services/businesses.ts:12:  publishStore: () => api.post<{ data: Business }>("business/publish"),
+src/lib/api/services/categories.ts:1:import { api, getList, type ListParams } from "../client";
+src/lib/api/services/categories.ts:5:  list: (params?: ListParams) => getList<Category>("categories", params),
+src/lib/api/services/categories.ts:6:  create: (name: string) => api.post<{ data: Category }>("categories", { name }),
+src/lib/api/services/inventory.ts:1:import { api, getList, type ListParams } from "../client";
+src/lib/api/services/inventory.ts:12:  locations: (params?: ListParams) => getList<Location>("locations", params),
+src/lib/api/services/inventory.ts:13:  createLocation: (name: string) => api.post<{ data: Location }>("locations", { name }),
+src/lib/api/services/inventory.ts:14:  list: (params?: ListParams) => getList<StockLevel>("inventory", params),
+src/lib/api/services/inventory.ts:15:  lowStock: () => getList<StockLevel>("inventory", { low_stock: 1 }),
+src/lib/api/services/inventory.ts:16:  movements: (id: Id) => getList<StockMovement>(`inventory/${id}/movements`),
+src/lib/api/services/inventory.ts:17:  receive: (input: StockChange) => api.post<{ data: StockLevel }>("inventory/receive", input),
+src/lib/api/services/inventory.ts:19:    api.post<{ data: StockLevel }>("inventory/adjust", input),
+src/lib/api/services/orders.ts:23:  complete: (id: Id) => api.post<{ data: Order }>(`orders/${id}/complete`),
+src/lib/api/services/orders.ts:24:  cancel: (id: Id) => api.post<{ data: Order }>(`orders/${id}/cancel`),
+src/lib/api/services/orders.ts:26:  pay: (id: Id, phone: string) => api.post<{ data: Payment }>(`orders/${id}/pay`, { phone }),
+src/lib/api/services/payments.ts:5:  verify: (id: Id) => api.post<{ data: Payment }>(`payments/${id}/verify`),
+src/lib/api/services/reports.ts:10:  sales: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/sales", { ...range }),
+src/lib/api/services/reports.ts:11:  products: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/products", { ...range }),
+src/lib/api/services/reports.ts:12:  customers: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/customers", { ...range }),
+src/lib/api/services/reports.ts:13:  inventory: (range: ReportRange) => api.get<{ data: ReportSummary }>("reports/inventory", { ...range }),
+src/lib/api/services/storefront.ts:1:import { api, getList } from "../client";
+src/lib/api/services/storefront.ts:23:  info: (slug: string) => api.get<{ data: StoreInfo }>(`stores/${encodeURIComponent(slug)}`),
+src/lib/api/services/storefront.ts:25:    getList<StoreProduct>(`stores/${encodeURIComponent(slug)}/products`, { page, search }),
+src/lib/api/services/storefront.ts:26:  mine: () => api.get<{ data: MyStore }>("my-store"),
+src/lib/api/services/subscriptions.ts:1:import { api, getList, type ListParams } from "../client";
+src/lib/api/services/subscriptions.ts:6:    api.get<{ data: { subscription: Subscription; restricted: boolean; plans: SubscriptionPlan[] } }>(
+src/lib/api/services/subscriptions.ts:10:  changePlan: (plan: SubscriptionPlan["code"]) => api.put("subscription/plan", { plan }),
+src/lib/api/services/subscriptions.ts:11:  invoices: (params?: ListParams) => getList<Invoice>("subscription/invoices", params),
+src/lib/api/services/superadmin.ts:1:import { api, getList } from "../client";
+src/lib/api/services/superadmin.ts:19:  overview: () => api.get<{ data: PlatformOverview }>("superadmin/overview"),
+src/lib/api/services/superadmin.ts:20:  businesses: (page: number) => getList<PlatformBusiness>("superadmin/businesses", { page }),
+src/lib/api/services/superadmin.ts:22:    api.patch<{ data: PlatformBusiness }>(`superadmin/businesses/${id}/status`, { status }),
+
+== WHICH PAGES USE EACH SERVICE ==
+-- authService:
+src/routes/dashboard.tsx
+src/routes/login.tsx
+src/routes/register.tsx
+src/routes/superadmin.dashboard.tsx
+-- businessService:
+   (not used by any page)
+-- productService:
+src/routes/dashboard.tsx
+-- categoryService:
+   (not used by any page)
+-- orderService:
+src/routes/dashboard.tsx
+src/components/dashboard/SalesPanel.tsx
+-- customerService:
+src/routes/dashboard.tsx
+src/components/dashboard/SalesPanel.tsx
+-- inventoryService:
+src/routes/dashboard.tsx
+src/components/dashboard/SalesPanel.tsx
+-- paymentService:
+   (not used by any page)
+-- subscriptionService:
+   (not used by any page)
+-- aiService:
+   (not used by any page)
+-- reportService:
+   (not used by any page)
+-- storefrontService:
+src/routes/dashboard.tsx
+src/routes/store.$slug.tsx
+-- superAdminService:
+src/routes/superadmin.dashboard.tsx
+-- contactService:
+src/routes/contact.tsx
+
+== PLACEHOLDER / SAMPLE MARKERS ==
+src/routes/dashboard.tsx:132:  const soon = (name: string) => setNotice(`${name} isn’t built yet.`);
+src/routes/dashboard.tsx:153:  const sample = <span className="tag">Sample data</span>;
+src/routes/dashboard.tsx:260:            <h2>Top-selling products {sample}</h2>
+src/routes/dashboard.tsx:264:            <h2>Payment methods {sample}</h2>
+src/routes/dashboard.tsx:276:            <h2>Customer activity {sample}</h2>
+src/routes/superadmin.dashboard.tsx:8:import { growth, plans, trend } from "@/data/superadmin-sample";
+src/routes/superadmin.dashboard.tsx:71:  const soon = (name: string) => setNotice(`${name} isn’t built yet.`);
+src/routes/superadmin.dashboard.tsx:89:  const sample = <span className="tag">Sample data</span>;
+src/routes/superadmin.dashboard.tsx:127:              <div>{label}<strong>{value}</strong>{isSample ? sample : null}</div>
+src/routes/superadmin.dashboard.tsx:133:            <h2>Platform growth overview {sample}</h2>
+src/routes/superadmin.dashboard.tsx:144:            <h2>Subscription distribution {sample}</h2>
+src/routes/superadmin.dashboard.tsx:181:            <h2>Platform revenue trend (KSh millions) {sample}</h2>
+src/components/site/ProductPreviews.tsx:23: * Product previews drawn in code with sample data. They stand in for
+src/components/site/SampleBadge.tsx:5:/** Marks anything on screen that is sample data rather than live business data. */
+src/components/site/SampleBadge.tsx:7:  label = "Sample data",
+
+== SIDEBAR MENU ==
+149:  const menu: [string, string?][] = [
+150-    ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Customers", "tools"], ["Inventory", "tools"],
+151-    ["Marketing"], ["AI tools"], ["Reports"], ["Team"], ["Subscription"], ["Settings"],
+152-  ];
+153-  const sample = <span className="tag">Sample data</span>;
+
+== FILE SIZES ==
+   105 src/routes/contact.tsx
+   109 src/routes/register.tsx
+   115 src/components/ui/alert-dialog.tsx
+   120 src/components/ui/navigation-menu.tsx
+   122 src/components/ui/sheet.tsx
+   132 src/lib/api/client.ts
+   135 src/routes/__root.tsx
+   143 src/components/ui/command.tsx
+   152 src/components/ui/select.tsx
+   157 src/lib/api/types.ts
+   171 src/components/ui/form.tsx
+   177 src/components/ui/calendar.tsx
+   186 src/components/ui/context-menu.tsx
+   187 src/components/ui/dropdown-menu.tsx
+   189 src/routes/index.tsx
+   193 src/components/dashboard/SalesPanel.tsx
+   200 src/routes/superadmin.dashboard.tsx
+   220 src/data/marketing.ts
+   228 src/components/ui/menubar.tsx
+   240 src/components/ui/carousel.tsx
+   294 src/components/site/ProductPreviews.tsx
+   304 src/routes/dashboard.tsx
+   331 src/components/ui/chart.tsx
+   744 src/components/ui/sidebar.tsx
+  8259 total
