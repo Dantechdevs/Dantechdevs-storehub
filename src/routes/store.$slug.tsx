@@ -6,7 +6,7 @@ import "@/components/store/store.css";
 import { describeApiError, storefrontService, type Paginated, type StoreCategory, type StoreInfo, type StoreProduct } from "@/lib/api";
 import type { Day } from "@/lib/api/services/settings";
 import { CartPanel, useCart } from "@/components/store/Cart";
-import { StoreVisit } from "@/components/store/StoreProfile";
+import { DAYS } from "@/components/store/StoreProfile";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/store/$slug")({
@@ -51,22 +51,44 @@ function StorePage() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const [view, setView] = useState<StoreProduct | null>(null);
+  const [ready, setReady] = useState(false);
 
   // A product QR code opens the store with ?q=name. Read it after mounting, as the server has no window.
-  useEffect(() => setSearch(new URLSearchParams(window.location.search).get("q") ?? ""), []);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setSearch(q.get("q") ?? "");
+    setCategory(Number(q.get("category")) || null);
+    setSort(["name", "price_asc", "price_desc", "newest"].includes(q.get("sort") ?? "") ? q.get("sort")! : "name");
+    setPage(Math.max(1, Number(q.get("page")) || 1));
+    setReady(true);
+  }, []);
+  // Keep the address in step with the filters, so Back works and links can be shared.
+  useEffect(() => {
+    if (!ready) return;
+    const q = new URLSearchParams();
+    if (search) q.set("q", search);
+    if (category) q.set("category", String(category));
+    if (sort !== "name") q.set("sort", sort);
+    if (page > 1) q.set("page", String(page));
+    const text = q.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${text ? `?${text}` : ""}`);
+  }, [ready, search, category, sort, page]);
+  useEffect(() => { if (info?.name) document.title = `${info.name} · Online store`; }, [info?.name]);
   useEffect(() => {
     storefrontService.info(slug).then((r) => setInfo(r.data)).catch(() => setError("This store was not found."));
     storefrontService.categories(slug).then((r) => setCats(r.data.filter((c) => c.products_count > 0))).catch(() => setCats([]));
   }, [slug]);
   useEffect(() => {
+    if (!ready) return;
     const timer = setTimeout(() => {
       storefrontService.products(slug, page, search, category, sort).then(setList).catch((e) => setError(describeApiError(e)));
     }, 250);
     return () => clearTimeout(timer);
-  }, [slug, page, search, category, sort]);
+  }, [ready, slug, page, search, category, sort]);
   useEffect(() => { if (shop.order) setOpen(true); }, [shop.order?.order_number]);
   useEffect(() => {
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setView(null); } };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, []);
@@ -88,6 +110,7 @@ function StorePage() {
 
   return (
     <div className="sa shop" style={{ display: "block", ...theme }}>
+      <a href="#products" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Skip to products</a>
       {/* Topbar */}
       <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
@@ -162,7 +185,7 @@ function StorePage() {
         </div>
 
         {/* Products */}
-        <div className="min-w-0 space-y-4">
+        <div id="products" className="min-w-0 space-y-4">
           {error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -185,23 +208,23 @@ function StorePage() {
               const n = inCart(p.id);
               return (
                 <article key={p.id} className="product flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                  <div aria-hidden={p.image_url ? undefined : "true"} className={`relative aspect-[4/3] w-full overflow-hidden ${p.image_url ? "bg-white" : tints[p.id % tints.length]}`}>
+                  <div aria-hidden={p.image_url ? undefined : "true"} onClick={() => setView(p)} className={`relative aspect-[4/3] w-full cursor-pointer overflow-hidden ${p.image_url ? "bg-white" : tints[p.id % tints.length]}`}>
                     {p.image_url ? (
-                      <img src={p.image_url} alt={p.name} loading="lazy" className="h-full w-full object-contain p-3" />
+                      <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-contain p-3" />
                     ) : (
                       <span className="absolute inset-0 grid place-items-center text-5xl font-bold">{p.name.charAt(0).toUpperCase()}</span>
                     )}
                     {!p.in_stock ? <span className="absolute left-2 top-2 rounded-full bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white">Sold out</span> : null}
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
-                    <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug">{p.name}</h3>
+                    <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug"><button className="text-left hover:underline" onClick={() => setView(p)}>{p.name}</button></h3>
                     <p className="text-lg font-bold">{money(p.price)}</p>
                     <div className="mt-auto">
                       {n > 0 ? (
                         <div className="flex h-10 items-center justify-between rounded-xl bg-slate-100 px-1">
-                          <button className="grid h-8 w-8 place-items-center rounded-lg bg-white font-bold shadow-sm" aria-label={`One less ${p.name}`} disabled={shop.busy} onClick={() => void (n > 1 ? shop.add(p.id, n - 1) : shop.remove(p.id))}>−</button>
+                          <button className="grid h-9 w-9 place-items-center rounded-lg bg-white font-bold shadow-sm" aria-label={`One less ${p.name}`} disabled={shop.busy} onClick={() => void (n > 1 ? shop.add(p.id, n - 1) : shop.remove(p.id))}>−</button>
                           <span className="text-sm font-semibold">{n} in cart</span>
-                          <button className="grid h-8 w-8 place-items-center rounded-lg bg-white font-bold shadow-sm" aria-label={`One more ${p.name}`} disabled={shop.busy || !p.in_stock} onClick={() => void shop.add(p.id, n + 1)}>+</button>
+                          <button className="grid h-9 w-9 place-items-center rounded-lg bg-white font-bold shadow-sm" aria-label={`One more ${p.name}`} disabled={shop.busy || !p.in_stock} onClick={() => void shop.add(p.id, n + 1)}>+</button>
                         </div>
                       ) : (
                         <button className={`${brandBtn} w-full`} disabled={!p.in_stock || shop.busy || !!shop.order} onClick={() => void shop.add(p.id)}>
@@ -234,13 +257,85 @@ function StorePage() {
       {/* Footer */}
       <div className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl space-y-4 px-4 py-8">
-          <StoreVisit info={info} />
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="space-y-2 text-sm">
+              <p className="text-base font-bold">{info?.name}</p>
+              {info?.description ? <p className="text-slate-500">{info.description}</p> : null}
+              {info?.address ? <p>📍 {info.address}</p> : null}
+              {info?.phone ? <p>📞 <a className="underline" href={`tel:${info.phone}`}>{info.phone}</a></p> : null}
+              {info?.email ? <p>✉️ <a className="underline" href={`mailto:${info.email}`}>{info.email}</a></p> : null}
+              {info?.latitude && info?.longitude ? (
+                <a className={`${brandBtn} mt-1 h-9`} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${info.latitude},${info.longitude}`}>Get directions</a>
+              ) : null}
+            </div>
+            <div className="text-sm md:col-span-2">
+              <p className="mb-2 text-base font-bold">Opening hours</p>
+              <div className="grid gap-x-8 sm:grid-cols-2">
+                {DAYS.map(([d, label]) => {
+                  const h = info?.settings?.hours?.[d];
+                  const today = (["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as Day[])[new Date().getDay()] === d;
+                  return (
+                    <p key={d} className={`flex justify-between border-b border-slate-100 py-1.5 ${today ? "font-bold text-[var(--b)]" : "text-slate-600"}`}>
+                      <span>{label}{today ? " (today)" : ""}</span>
+                      <span>{!h ? "—" : h.closed ? "Closed" : `${h.open} – ${h.close}`}</span>
+                    </p>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
             <span>© {new Date().getFullYear()} {info?.name ?? ""} · Powered by StoreHub</span>
             <span>🔒 Secure M-Pesa payments · Real-time stock</span>
           </div>
         </div>
       </div>
+
+      {/* Product details */}
+      {view ? (() => {
+        const n = inCart(view.id);
+        return (
+          <div role="dialog" aria-modal="true" aria-label={view.name} className="fixed inset-0 z-50 grid place-items-end bg-slate-900/50 sm:place-items-center sm:p-4" onClick={() => setView(null)}>
+            <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white sm:max-w-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+              <div className="grid sm:grid-cols-2">
+                <div className={`relative aspect-square ${view.image_url ? "bg-white" : tints[view.id % tints.length]}`}>
+                  {view.image_url ? <img src={view.image_url} alt={view.name} className="h-full w-full object-contain p-4" /> : <span className="absolute inset-0 grid place-items-center text-7xl font-bold">{view.name.charAt(0).toUpperCase()}</span>}
+                </div>
+                <div className="flex flex-col gap-3 p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-xl font-bold leading-snug">{view.name}</h2>
+                    <button aria-label="Close details" className="grid h-9 w-9 flex-none place-items-center rounded-full hover:bg-slate-100" onClick={() => setView(null)}>✕</button>
+                  </div>
+                  <p className="text-2xl font-bold">{money(view.price)}</p>
+                  <p className={`text-sm font-medium ${view.in_stock ? "text-emerald-600" : "text-red-600"}`}>{view.in_stock ? "● In stock" : "● Out of stock"}</p>
+                  <p className="whitespace-pre-line text-sm text-slate-600">{view.description || "No description yet."}</p>
+                  <div className="mt-auto pt-2">
+                    {n > 0 ? (
+                      <div className="flex h-11 items-center justify-between rounded-xl bg-slate-100 px-1">
+                        <button className="grid h-9 w-9 place-items-center rounded-lg bg-white font-bold shadow-sm" aria-label="One less" disabled={shop.busy} onClick={() => void (n > 1 ? shop.add(view.id, n - 1) : shop.remove(view.id))}>−</button>
+                        <span className="font-semibold">{n} in cart</span>
+                        <button className="grid h-9 w-9 place-items-center rounded-lg bg-white font-bold shadow-sm" aria-label="One more" disabled={shop.busy || !view.in_stock} onClick={() => void shop.add(view.id, n + 1)}>+</button>
+                      </div>
+                    ) : (
+                      <button className={`${brandBtn} h-11 w-full`} disabled={!view.in_stock || shop.busy || !!shop.order} onClick={() => void shop.add(view.id)}>{view.in_stock ? "Add to cart" : "Out of stock"}</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
+
+      {/* Phone cart bar: the cart is always one tap away */}
+      {count > 0 && !open && !view ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 p-3 sm:hidden">
+          <button onClick={() => setOpen(true)} className={`${brandBtn} h-12 w-full justify-between shadow-lg`}>
+            <span>View cart ({count})</span><span>{shop.cart?.currency_code} {Number(shop.cart?.subtotal ?? 0).toLocaleString("en-KE")}</span>
+          </button>
+        </div>
+      ) : null}
+      <div className="h-16 sm:hidden" />
 
       {/* Cart drawer */}
       {open ? (
