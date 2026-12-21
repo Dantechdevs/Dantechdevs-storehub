@@ -4,17 +4,15 @@ import { useEffect, useState } from "react";
 import "@/components/superadmin/superadmin.css";
 import "@/components/store/store.css";
 import { describeApiError, storefrontService, type Paginated, type StoreInfo, type StoreCategory, type StoreProduct } from "@/lib/api";
-import { StoreHeader, StoreVisit } from "@/components/store/StoreProfile";
+import { CategoryRail, Hero, Icon, ProductCard, StoreFooter, Topbar, brandVars, wrap } from "@/components/store/StoreLayout";
 import { CartPanel, useCart } from "@/components/store/Cart";
+import { MobileCartBar, ProductModal, WhatsAppButton } from "@/components/store/StoreExtras";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/store/$slug")({
   head: () => ({ meta: pageMeta("Online store", "Browse products.") }),
   component: StorePage,
 });
-
-const tints = ["bg-rose-100 text-rose-400", "bg-indigo-100 text-indigo-400", "bg-emerald-100 text-emerald-500", "bg-amber-100 text-amber-500", "bg-cyan-100 text-cyan-500"];
-const btn = "rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 function StorePage() {
   const { slug } = Route.useParams();
@@ -28,6 +26,7 @@ function StorePage() {
   const [cats, setCats] = useState<StoreCategory[]>([]);
   const [category, setCategory] = useState<number | null>(null);
   const [sort, setSort] = useState("name");
+  const [detail, setDetail] = useState<StoreProduct | null>(null);
   const pick = (id: number | null) => (setCategory(id), setPage(1));
   // A product QR code opens the store with ?q=name. Read it after mounting, as the server has no window.
   useEffect(() => setSearch(new URLSearchParams(window.location.search).get("q") ?? ""), []);
@@ -54,93 +53,99 @@ function StorePage() {
   const money = (v: string) => `${info?.currency_code ?? "KES"} ${Number(v).toLocaleString("en-KE")}`;
   const count = shop.cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
   const inCart = (id: number) => shop.cart?.items.find((i) => i.product_id === id)?.quantity ?? 0;
+  const activeCat = cats.find((c) => c.id === category);
+  const chip = "inline-flex items-center gap-1.5 rounded-full bg-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700";
 
   return (
-    <div className="sa shop" style={{ display: "block" }}>
-      <StoreHeader info={info}>
-        <div className="flex items-center gap-2">
-          <input
-            aria-label="Search products" type="search" placeholder="Search products" value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="w-44 rounded-xl border-0 bg-white px-4 py-2.5 text-sm text-slate-900 sm:w-64"
-          />
-          <button onClick={() => setOpen(true)} className={`${btn} bg-white text-slate-900`} aria-label={`Open cart, ${count} items`}>
-            🛒 Cart{count ? ` (${count})` : ""}
-          </button>
-        </div>
-      </StoreHeader>
+    <div className="sa shop min-h-screen bg-slate-50" style={{ display: "block", ...brandVars(info) }}>
+      <Topbar info={info} search={search} onSearch={(v) => { setSearch(v); setPage(1); }} count={count}
+        hasOrder={!!shop.order} onCart={() => setOpen(true)} />
+      <Hero info={info} />
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-[230px_1fr]">
-        {cats.length > 0 ? (
-          <aside aria-label="Categories" className="lg:sticky lg:top-4 lg:self-start">
-            <h2 className="mb-2 hidden text-sm font-semibold uppercase tracking-wide text-slate-500 lg:block">Categories</h2>
-            <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-              {[{ id: null, name: "All products", products_count: null }, ...cats].map((c) => (
-                <button key={c.name} aria-pressed={category === c.id} onClick={() => pick(c.id)}
-                  className={`flex flex-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium transition ${category === c.id ? "bg-indigo-600 text-white" : c.products_count === 0 ? "bg-white text-slate-400 hover:bg-slate-100" : "bg-white text-slate-700 hover:bg-slate-100"}`}>
-                  <span>{c.name}</span>{c.products_count !== null ? <span className="text-xs opacity-70">{c.products_count}</span> : null}
-                </button>
-              ))}
+      <div style={wrap} className="grid gap-6 px-4 py-6 lg:grid-cols-[250px_1fr]">
+        <CategoryRail cats={cats} category={category} onPick={pick} info={info} />
+
+        <div id="products" className={`min-w-0 scroll-mt-24 space-y-5 ${cats.length ? "" : "lg:col-span-2"}`}>
+          {error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p> : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-bold text-slate-900">{activeCat ? activeCat.name : "All products"}</h2>
+              <span className="text-sm text-slate-500">
+                {list ? `${list.meta.total} ${list.meta.total === 1 ? "product" : "products"}` : ""}
+              </span>
+              {activeCat ? <button type="button" className={chip} onClick={() => pick(null)}>{activeCat.name}<Icon name="close" className="h-3 w-3" /></button> : null}
+              {search ? <button type="button" className={chip} onClick={() => { setSearch(""); setPage(1); }}>“{search}”<Icon name="close" className="h-3 w-3" /></button> : null}
             </div>
-          </aside>
-        ) : null}
-      <main className={`min-w-0 space-y-6 ${cats.length ? "lg:col-start-2" : "lg:col-span-2"}`}>
-        {error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p> : null}
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-slate-500">{list ? `${list.meta.total} ${list.meta.total === 1 ? "product" : "products"}${search ? ` matching “${search}”` : ""}` : ""}</p>
-          <select aria-label="Sort products" value={sort} onChange={(e) => (setSort(e.target.value), setPage(1))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-            <option value="name">Name A–Z</option><option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option><option value="newest">Newest</option>
-          </select>
+            <label className="flex items-center gap-2 text-sm text-slate-500">
+              Sort
+              <select aria-label="Sort products" value={sort} onChange={(e) => (setSort(e.target.value), setPage(1))}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-[var(--brand)]">
+                <option value="name">Name A–Z</option><option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option><option value="newest">Newest</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {!list && !error ? Array.from({ length: 8 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200" />) : null}
+            {list?.data.map((p) => (
+              <ProductCard key={p.id} p={p} price={money(p.price)} n={inCart(p.id)} busy={shop.busy} locked={!!shop.order}
+                onOpen={() => setDetail(p)} onAdd={(id, q) => void shop.add(id, q)} onRemove={(id) => void shop.remove(id)} />
+            ))}
+          </div>
+
+          {list && list.data.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-slate-100 text-slate-400"><Icon name="search" className="h-6 w-6" /></span>
+              <p className="mt-3 font-semibold text-slate-900">No products found</p>
+              <p className="text-sm text-slate-500">{search ? "Try a different search, or clear the filters." : "Nothing in this category yet."}</p>
+              <button type="button" onClick={() => { setSearch(""); pick(null); }}
+                className="mt-4 rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-ink)]">Show all products</button>
+            </div>
+          ) : null}
+
+          {list && list.meta.last_page > 1 ? (
+            <div role="navigation" className="flex items-center justify-center gap-3 pt-2" aria-label="Pages">
+              <button type="button" className="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold transition hover:bg-slate-100 disabled:opacity-40" disabled={page <= 1}
+                onClick={() => { setPage(page - 1); document.getElementById("products")?.scrollIntoView({ behavior: "smooth" }); }}>← Previous</button>
+              <span className="text-sm text-slate-500">Page {page} of {list.meta.last_page}</span>
+              <button type="button" className="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold transition hover:bg-slate-100 disabled:opacity-40" disabled={page >= list.meta.last_page}
+                onClick={() => { setPage(page + 1); document.getElementById("products")?.scrollIntoView({ behavior: "smooth" }); }}>Next →</button>
+            </div>
+          ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-          {!list && !error ? Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton" />) : null}
-          {list?.data.map((p) => {
-            const n = inCart(p.id);
-            return (
-              <article key={p.id} className="product card flex flex-col overflow-hidden">
-                <div aria-hidden={p.image_url ? undefined : "true"} className={`relative grid h-40 place-items-center text-6xl font-bold ${p.image_url ? "bg-white" : tints[p.id % tints.length]}`}>
-                  {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-2" /> : p.name.charAt(0).toUpperCase()}
-                  {!p.in_stock ? <span className="absolute left-3 top-3 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Sold out</span> : null}
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h2 className="font-semibold leading-snug">{p.name}</h2>
-                  {p.description ? <p className="line-clamp-2 text-sm text-slate-500">{p.description}</p> : null}
-                  <p className="mt-auto text-lg font-bold">{money(p.price)}</p>
-                  {n > 0 ? (
-                    <div className="flex items-center justify-between rounded-xl bg-indigo-50 p-1">
-                      <button className={`${btn} bg-white`} aria-label={`One less ${p.name}`} disabled={shop.busy} onClick={() => void (n > 1 ? shop.add(p.id, n - 1) : shop.remove(p.id))}>−</button>
-                      <span className="font-semibold">{n} in cart</span>
-                      <button className={`${btn} bg-white`} aria-label={`One more ${p.name}`} disabled={shop.busy || !p.in_stock} onClick={() => void shop.add(p.id, n + 1)}>+</button>
-                    </div>
-                  ) : (
-                    <button className={`${btn} bg-indigo-600 text-white hover:bg-indigo-700`} disabled={!p.in_stock || shop.busy || !!shop.order} onClick={() => void shop.add(p.id)}>
-                      {p.in_stock ? "Add to cart" : "Out of stock"}
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {list && list.data.length === 0 ? <p className="py-16 text-center text-slate-500">No products found{search ? `. Try a different search.` : "."}</p> : null}
-        {list && list.meta.last_page > 1 ? (
-          <nav className="flex items-center justify-center gap-4" aria-label="Pages">
-            <button className={`${btn} border bg-white`} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="text-sm text-slate-500">Page {page} of {list.meta.last_page}</span>
-            <button className={`${btn} border bg-white`} disabled={page >= list.meta.last_page} onClick={() => setPage(page + 1)}>Next</button>
-          </nav>
-        ) : null}
-        <StoreVisit info={info} />
-      </main>
       </div>
+
+      <StoreFooter info={info} />
+
+      <WhatsAppButton info={info} product={detail?.name ?? null} lift={count > 0 && !open} />
+      <MobileCartBar count={count} subtotal={shop.cart?.subtotal ?? null} currency={info?.currency_code ?? "KES"}
+        hidden={open || !!detail} onOpen={() => setOpen(true)} />
+      {detail ? (
+        <ProductModal p={detail} price={money(detail.price)} n={inCart(detail.id)} busy={shop.busy} locked={!!shop.order}
+          onAdd={(id, q) => void shop.add(id, q)} onRemove={(id) => void shop.remove(id)}
+          onViewCart={() => { setDetail(null); setOpen(true); }} onClose={() => setDetail(null)} />
+      ) : null}
 
       {open ? (
         <div role="dialog" aria-modal="true" aria-label="Your cart" className="fixed inset-0 z-50 flex justify-end bg-slate-900/50" onClick={() => setOpen(false)}>
-          <div className="h-full w-full max-w-md space-y-3 overflow-y-auto bg-slate-50 p-4" onClick={(e) => e.stopPropagation()}>
-            <button className={`${btn} border bg-white`} onClick={() => setOpen(false)}>← Keep shopping</button>
-            {!shop.cart?.items.length && !shop.order ? <p className="py-16 text-center text-slate-500">Your cart is empty.</p> : null}
-            <CartPanel shop={shop} />
+          <div className="flex h-full w-full max-w-md flex-col bg-slate-50 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b bg-white px-5 py-4">
+              <h2 className="text-lg font-bold text-slate-900">{shop.order ? "Your order" : `Your cart${count ? ` (${count})` : ""}`}</h2>
+              <button type="button" aria-label="Close cart" onClick={() => setOpen(false)}
+                className="grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100"><Icon name="close" className="h-5 w-5" /></button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              {!shop.cart?.items.length && !shop.order ? (
+                <div className="py-16 text-center">
+                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-slate-100 text-slate-400"><Icon name="cart" className="h-6 w-6" /></span>
+                  <p className="mt-3 font-semibold text-slate-900">Your cart is empty</p>
+                  <button type="button" onClick={() => setOpen(false)} className="mt-3 text-sm font-semibold text-[var(--brand)] underline">Keep shopping</button>
+                </div>
+              ) : null}
+              <CartPanel shop={shop} />
+            </div>
           </div>
         </div>
       ) : null}
