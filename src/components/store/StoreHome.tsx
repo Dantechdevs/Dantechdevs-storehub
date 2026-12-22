@@ -79,6 +79,34 @@ function TopHours({ hours }: { hours: NonNullable<StoreInfo["settings"]>["hours"
   );
 }
 
+const SOCIAL_PATHS = {
+  Facebook: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z",
+  Instagram: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17.5 6.5h.01",
+  WhatsApp: "M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1",
+};
+
+/** Icons for the links the shop owner has filled in. */
+function Socials({ info }: { info: StoreInfo | null }) {
+  const links = [
+    ["Facebook", info?.settings?.facebook],
+    ["Instagram", info?.settings?.instagram],
+    ["WhatsApp", waLink(info)],
+  ] as const;
+  return (
+    <span className="inline-flex items-center gap-3">
+      {links.map(([name, href]) =>
+        href ? (
+          <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name} title={name}>
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={SOCIAL_PATHS[name]} />
+            </svg>
+          </a>
+        ) : null,
+      )}
+    </span>
+  );
+}
+
 export function StoreTop({
   info,
   search,
@@ -153,8 +181,7 @@ export function StoreTop({
           {info?.address ? <span className="hidden sm:inline">{info.address}</span> : null}
           <span className="inline-flex items-center gap-4 sm:ml-auto">
             <TopHours hours={info?.settings?.hours} />
-            {info?.settings?.facebook ? <a href={info.settings.facebook} target="_blank" rel="noreferrer">Facebook</a> : null}
-            {info?.settings?.instagram ? <a href={info.settings.instagram} target="_blank" rel="noreferrer">Instagram</a> : null}
+            <Socials info={info} />
           </span>
         </div>
       </div>
