@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
 import type { StoreCategory, StoreInfo, StoreProduct } from "@/lib/api";
-import { StoreVisit, openStatus } from "@/components/store/StoreProfile";
+import { openStatus } from "@/components/store/StoreProfile";
 
 const PATHS: Record<string, string> = {
   search: "M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z",
@@ -34,7 +34,7 @@ const tint = (pct: number): CSSProperties => ({ background: `color-mix(in srgb, 
 /** The shop's colour becomes CSS variables, so every button and badge follows it. */
 export function brandVars(info: StoreInfo | null): CSSProperties {
   const c = info?.settings?.brand_colour;
-  const hex = c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#4338ca";
+  const hex = c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#4b22c9";
   const v = (i: number) => parseInt(hex.slice(i, i + 2), 16);
   const ink = v(1) * 0.299 + v(3) * 0.587 + v(5) * 0.114 > 150 ? "#111827" : "#ffffff";
   return { "--brand": hex, "--brand-ink": ink } as CSSProperties;
@@ -264,7 +264,6 @@ export function StoreFooter({ info }: { info: StoreInfo | null }) {
   return (
     <div role="contentinfo" className="mt-14 border-t border-slate-200 bg-white">
       <div style={wrap} className="px-4 py-8">
-        <StoreVisit info={info} />
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5"><Icon name="shield" className="h-4 w-4" />Secure M-Pesa payments</span>
           <span className="inline-flex items-center gap-1.5"><Icon name="box" className="h-4 w-4" />Real-time stock</span>
