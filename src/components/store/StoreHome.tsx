@@ -302,7 +302,6 @@ export function StoreBanner({
   return (
     <div id="top" style={wrap} className="grid gap-3 px-4 pt-3 lg:grid-cols-[1fr_270px]">
       <section
-        id="about"
         className="relative flex min-h-60 items-center overflow-hidden rounded-2xl"
         style={soft(16)}
       >
@@ -491,6 +490,11 @@ export function ShopCard({
             {p.name.charAt(0).toUpperCase()}
           </span>
         )}
+        {p.in_stock && p.compare_at_price ? (
+          <span className="absolute left-0 top-0 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">
+            -{Math.max(1, Math.round((1 - Number(p.price) / Number(p.compare_at_price)) * 100))}%
+          </span>
+        ) : null}
         {!p.in_stock ? (
           <span className="absolute left-0 top-0 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
             Sold out
@@ -500,7 +504,12 @@ export function ShopCard({
       <h3 className="mt-2 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">
         {p.name}
       </h3>
-      <p className="my-1 text-base font-extrabold text-[var(--brand)]">{price}</p>
+      <p className="my-1 text-base font-extrabold text-[var(--brand)]">
+        {price}
+        {p.compare_at_price ? (
+          <s className="ml-2 text-xs font-medium text-slate-400">{Number(p.compare_at_price).toLocaleString("en-KE")}</s>
+        ) : null}
+      </p>
       <button
         type="button"
         disabled={!p.in_stock || busy || locked}

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import "@/components/superadmin/superadmin.css";
 import "@/components/store/store.css";
 import { describeApiError, storefrontService, type Paginated, type StoreInfo, type StoreCategory, type StoreProduct } from "@/lib/api";
-import { CategoryRail, Hero, Icon, ProductCard, StoreFooter, Topbar, brandVars, wrap, TrustStrip } from "@/components/store/StoreLayout";
+import { Icon, StoreFooter, brandVars, wrap } from "@/components/store/StoreLayout";
+import { CategoryTiles, PromoCard, ShopCard, StoreBanner, StoreTop } from "@/components/store/StoreHome";
 import { CartPanel, useCart } from "@/components/store/Cart";
 import { MobileCartBar, ProductModal, WhatsAppButton } from "@/components/store/StoreExtras";
 import { pageMeta } from "@/lib/seo";
@@ -62,41 +63,34 @@ function StorePage() {
 
   return (
     <div className="sa shop min-h-screen bg-slate-50 text-slate-900" style={{ display: "block", ...brandVars(info) }}>
-      <Topbar info={info} search={search} onSearch={(v) => { setSearch(v); setPage(1); }} count={count}
-        hasOrder={!!shop.order} onCart={() => setOpen(true)} />
-      <Hero info={info} featured={featured} />
-      <TrustStrip info={info} />
+      <StoreTop info={info} search={search} onSearch={(v) => { setSearch(v); setPage(1); }} count={count}
+        hasOrder={!!shop.order} onCart={() => setOpen(true)} cats={cats} category={category} onPick={pick} />
+      <StoreBanner info={info} featured={featured} />
+      <CategoryTiles cats={cats} category={category} onPick={pick} />
 
-      <div style={wrap} className="grid gap-6 px-4 py-8 lg:grid-cols-[250px_1fr]">
-        <CategoryRail cats={cats} category={category} onPick={pick} info={info} />
-
-        <div id="products" className={`min-w-0 scroll-mt-24 space-y-5 ${cats.length ? "" : "lg:col-span-2"}`}>
+      <div style={wrap} className="grid gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_270px]">
+        <div id="products" className="min-w-0 scroll-mt-32 space-y-4">
           {error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p> : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900">{activeCat ? activeCat.name : "All products"}</h2>
-              <span className="text-sm text-slate-500">
-                {list ? `${list.meta.total} ${list.meta.total === 1 ? "product" : "products"}` : ""}
-              </span>
+              <h2 className="text-lg font-bold text-slate-900">{activeCat ? activeCat.name : "Featured Products"}</h2>
               {activeCat ? <button type="button" className={chip} onClick={() => pick(null)}>{activeCat.name}<Icon name="close" className="h-3 w-3" /></button> : null}
               {search ? <button type="button" className={chip} onClick={() => { setSearch(""); setPage(1); }}>“{search}”<Icon name="close" className="h-3 w-3" /></button> : null}
             </div>
-            <label className="flex items-center gap-2 text-sm text-slate-500">
-              Sort
-              <select aria-label="Sort products" value={sort} onChange={(e) => (setSort(e.target.value), setPage(1))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-[var(--brand)]">
-                <option value="name">Name A–Z</option><option value="price_asc">Price: low to high</option>
-                <option value="price_desc">Price: high to low</option><option value="newest">Newest</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap gap-2">
+              {([["name", "All"], ["newest", "New Arrivals"], ["sale", "On Sale"], ["price_asc", "Lowest Price"], ["price_desc", "Highest Price"]] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={sort === value} onClick={() => { setSort(value); setPage(1); }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${sort === value ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{label}</button>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
             {!list && !error ? Array.from({ length: 8 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200" />) : null}
             {list?.data.map((p) => (
-              <ProductCard key={p.id} p={p} price={money(p.price)} n={inCart(p.id)} busy={shop.busy} locked={!!shop.order}
-                onOpen={() => setDetail(p)} onAdd={(id, q) => void shop.add(id, q)} onRemove={(id) => void shop.remove(id)} />
+              <ShopCard key={p.id} p={p} price={money(p.price)} n={inCart(p.id)} busy={shop.busy} locked={!!shop.order}
+                onOpen={() => setDetail(p)} onAdd={(id) => void shop.add(id)} />
             ))}
           </div>
 
@@ -120,7 +114,17 @@ function StorePage() {
             </div>
           ) : null}
         </div>
+        <PromoCard info={info} />
       </div>
+
+      <section id="about" style={wrap} className="scroll-mt-32 px-4 pb-6">
+        <div className="rounded-2xl bg-white p-6 ring-1 ring-slate-100">
+          <h2 className="text-lg font-bold">About {info?.name}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-600">{info?.description || "Order online and pay with M-Pesa."}</p>
+          {info?.address ? <p className="mt-2 text-sm text-slate-600">{info.address}</p> : null}
+          {info?.phone ? <a href={`tel:${info.phone}`} className="mt-1 inline-block text-sm font-semibold text-[var(--brand)]">{info.phone}</a> : null}
+        </div>
+      </section>
 
       <StoreFooter info={info} />
 
