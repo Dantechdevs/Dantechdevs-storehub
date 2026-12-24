@@ -87,11 +87,11 @@ export function Products(_props: { storeUrl?: string }) {
   const [q, setQ] = useState("");
   const [noPhoto, setNoPhoto] = useState(false);
   const [edit, setEdit] = useState<Row | null>(null);
-  const fields = [["name", "Name"], ["sku", "SKU"], ["selling_price", "Selling price"], ["cost_price", "Cost price"], ["description", "Description"]] as const;
+  const fields = [["name", "Name"], ["sku", "SKU"], ["selling_price", "Selling price"], ["compare_at_price", "Old price (optional, shows a discount)"], ["cost_price", "Cost price"], ["description", "Description"]] as const;
   async function save(e: FormEvent) {
     e.preventDefault();
-    const { id, category_id, name, sku, selling_price, cost_price, description } = edit!;
-    const body = { category_id: category_id ? Number(category_id) : null, name, sku, selling_price, cost_price: cost_price || 0, description: description || null };
+    const { id, category_id, name, sku, selling_price, compare_at_price, cost_price, description } = edit!;
+    const body = { category_id: category_id ? Number(category_id) : null, name, sku, selling_price, compare_at_price: compare_at_price || null, cost_price: cost_price || 0, description: description || null };
     const ok = await act(() => (id ? apiRequest(`products/${id}`, { method: "PUT", body }) : api.post("products", body)));
     if (ok) setEdit(null);
   }
@@ -120,7 +120,7 @@ export function Products(_props: { storeUrl?: string }) {
           <h2>{edit["id"] ? "Edit product" : "New product"}</h2>
           {fields.map(([key, label]) => (
             <label key={key} className="block text-sm">{label}
-              <input className={box} required={!["cost_price", "description"].includes(key)} value={edit[key] ?? ""}
+              <input className={box} required={!["compare_at_price", "cost_price", "description"].includes(key)} value={edit[key] ?? ""}
                 type={key.endsWith("price") ? "number" : "text"} min="0" step="0.01" onChange={(e) => setEdit({ ...edit, [key]: e.target.value })} />
             </label>
           ))}
@@ -156,7 +156,8 @@ export function Products(_props: { storeUrl?: string }) {
             </p>
             <h2>{p["name"]}</h2>
             <p className="muted">{p["sku"]}</p>
-            <p><strong>{ksh(p["selling_price"])}</strong></p>
+            <p><strong>{ksh(p["selling_price"])}</strong>
+              {Number(p["compare_at_price"]) > Number(p["selling_price"]) ? <s className="muted ml-2">{ksh(p["compare_at_price"])}</s> : null}</p>
             <p className="row">
               <button className={soft} onClick={() => (setEdit(p), window.scrollTo(0, 0))}>Edit</button>
               <button className={`${soft} text-red-600`} onClick={() => window.confirm(`Delete ${p["name"]}?`) && void act(() => apiRequest(`products/${p["id"]}`, { method: "DELETE" }))}>Delete</button>
