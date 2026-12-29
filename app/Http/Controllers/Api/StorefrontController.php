@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\Inventory;
+use App\Models\PaymentAccount;
 use App\Models\Product;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -15,7 +16,15 @@ class StorefrontController
     {
         $business = $this->open($slug);
 
+        Tenant::set($business->id);
+        try {
+            $mpesa = PaymentAccount::active() !== null;
+        } finally {
+            Tenant::forget();
+        }
+
         return ['data' => [
+            'mpesa_enabled' => $mpesa,
             'name' => $business->name, 'slug' => $business->slug, 'currency_code' => $business->currency_code,
             'description' => $business->description, 'logo_url' => $business->logo_url,
             'phone' => $business->phone, 'email' => $business->email, 'address' => $business->address,

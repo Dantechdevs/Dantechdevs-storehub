@@ -2,6 +2,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\PaymentAccount;
 use App\Models\PaymentTransaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,10 @@ class PaymentService
 
     public function start(int $orderId, string $phone): PaymentTransaction
     {
-        $payment = DB::transaction(function () use ($orderId, $phone) {
+        $account = PaymentAccount::active();
+        $this->refuseIf(! $account, 'M-Pesa is not set up for this shop yet.');
+
+        $payment = DB::transaction(function () use ($orderId, $phone, $account) {
             $order = Order::lockForUpdate()->findOrFail($orderId);
             $total = (float) $order->total;
 
@@ -21,11 +25,12 @@ class PaymentService
             $this->refuseIf($order->payments()->where('status', 'pending')->exists(), 'A payment is already pending. Verify it first.');
             $this->refuseIf($total < 1 || floor($total) !== $total, 'M-Pesa needs a whole shilling amount.');
 
-            return $order->payments()->create(['phone' => $phone, 'amount' => $order->total, 'status' => 'pending']);
+            return $order->payments()->create(['phone' => $phone, 'amount' => $order->total, 'status' => 'pending',
+                'payment_account_id' => $account->id]);
         });
 
         try {
-            $id = $this->daraja->push($phone, (int) $payment->amount, Order::findOrFail($orderId)->order_number);
+            $id = $this->daraja->push($phone, (int) $payment->amount, Order::findOrFail($orderId)->order_number, account: $account);
         } catch (Throwable $e) {
             report($e);
             $payment->update(['status' => 'failed', 'result' => 'Request not accepted']);
@@ -39,8 +44,11 @@ class PaymentService
     /** Callbacks are unsigned, so only an STK Query decides the outcome. */
     public function verify(PaymentTransaction $payment, ?string $receipt = null): PaymentTransaction
     {
+        // Payments started before merchant accounts existed have none and are checked with the platform's.
+        $account = $payment->payment_account_id ? PaymentAccount::findOrFail($payment->payment_account_id) : null;
+
         if ($payment->status === 'pending' && $payment->checkout_request_id
-            && $answer = $this->daraja->query($payment->checkout_request_id)) {
+            && $answer = $this->daraja->query($payment->checkout_request_id, $account)) {
             DB::transaction(function () use ($payment, $answer, $receipt) {
                 // Only the first caller moves it out of "pending".
                 $first = PaymentTransaction::whereKey($payment->id)->where('status', 'pending')->update([

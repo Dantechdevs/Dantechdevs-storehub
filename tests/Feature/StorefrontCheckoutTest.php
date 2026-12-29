@@ -10,10 +10,12 @@ use App\Support\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\GivesMpesaAccount;
 use Tests\TestCase;
 
 class StorefrontCheckoutTest extends TestCase
 {
+    use GivesMpesaAccount;
     use RefreshDatabase;
 
     private int $pushes = 0;
@@ -42,6 +44,7 @@ class StorefrontCheckoutTest extends TestCase
         $owner->businesses()->attach($business, ['role' => 'owner']);
 
         Tenant::set($business->id);
+        $this->mpesaAccount();
         $location = Location::create(['name' => 'Main']);
         $product = Product::create(['name' => 'Soap', 'sku' => 'SOAP', 'cost_price' => 100, 'selling_price' => 150]);
         // "return" is a movement type the order code already uses to put stock back, so it is a safe way to seed stock.

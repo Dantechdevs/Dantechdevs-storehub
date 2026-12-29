@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\Location;
 use App\Models\Order;
+use App\Models\PaymentAccount;
 use App\Support\Audit;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,9 @@ class StorefrontCheckoutService
         $this->refuseIf($lines->isEmpty(), 'cart', 'Your cart is empty.');
         $this->refuseIf(! in_array($business->currency_code, self::PAYABLE_CURRENCIES, true), 'store', 'This store cannot take M-Pesa payments yet.');
         abort_if($this->subscriptions->isRestricted(), 403, 'This store is not taking orders right now.');
+
+        // Refused before an order exists, so no stock is held for a shop that cannot be paid.
+        $this->refuseIf(! PaymentAccount::active(), 'store', 'This store cannot take M-Pesa payments yet.');
 
         $location = Location::orderBy('id')->first();
         $actor = DB::table('business_users')->where('business_id', $business->id)->where('role', 'owner')->value('user_id');

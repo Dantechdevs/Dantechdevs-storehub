@@ -2781,6 +2781,52 @@
                     }
                 }
             }
+        },
+        "/payment-account": {
+            "get": {
+                "summary": "Show the shop M-Pesa account (never returns secrets)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            },
+            "put": {
+                "summary": "Save paybill or till details as pending",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Turn off M-Pesa for the shop",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/payment-account/test": {
+            "post": {
+                "summary": "Send a KES 1 test prompt",
+                "responses": {
+                    "202": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/payment-account/verify": {
+            "post": {
+                "summary": "Check the test payment and activate the account",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         }
     }
 }

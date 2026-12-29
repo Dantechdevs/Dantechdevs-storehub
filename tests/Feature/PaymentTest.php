@@ -9,10 +9,12 @@ use App\Support\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\GivesMpesaAccount;
 use Tests\TestCase;
 
 class PaymentTest extends TestCase
 {
+    use GivesMpesaAccount;
     use RefreshDatabase;
 
     private function payOrder(string $queryResult): array
@@ -27,6 +29,7 @@ class PaymentTest extends TestCase
         $business = Business::create(['name' => 'a', 'slug' => 'a', 'country_code' => 'KE', 'currency_code' => 'KES']);
         $user->businesses()->attach($business, ['role' => 'owner']);
         Tenant::set($business->id);
+        $this->mpesaAccount();
         $order = Order::create(['location_id' => Location::create(['name' => 'Main'])->id, 'order_number' => 'ORD-1',
             'idempotency_key' => 'k', 'currency_code' => 'KES', 'total' => 180]);
         Tenant::forget();
