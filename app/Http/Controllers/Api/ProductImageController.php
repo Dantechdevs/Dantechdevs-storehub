@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Product;
 use App\Support\Audit;
 use App\Support\Tenant;
@@ -41,7 +42,7 @@ class ProductImageController
 
     private function authorizeStaff(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory']), 403);
+        Permissions::authorize($request, 'catalog.manage');
     }
 
     private function forget(Product $product): void

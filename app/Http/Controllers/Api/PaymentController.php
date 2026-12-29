@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\PaymentTransaction;
 use App\Services\PaymentService;
 use App\Support\Tenant;
@@ -59,6 +60,6 @@ class PaymentController
 
     private function authorizeSales(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'sales']), 403);
+        Permissions::authorize($request, 'sales.manage');
     }
 }

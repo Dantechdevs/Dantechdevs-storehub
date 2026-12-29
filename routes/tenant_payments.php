@@ -1,10 +1,10 @@
 <?php
 // Required from inside the SetTenant group in routes/api.php. Only the owner decides where the money goes.
 use App\Http\Controllers\Api\PaymentAccountController;
-use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsurePermission;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(EnsureRole::class.':owner')->prefix('payment-account')
+Route::middleware(EnsurePermission::class.':payments.account')->prefix('payment-account')
     ->controller(PaymentAccountController::class)->group(function () {
         Route::get('/', 'show');
         Route::put('/', 'save');

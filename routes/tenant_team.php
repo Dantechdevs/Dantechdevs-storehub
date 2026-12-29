@@ -3,10 +3,10 @@
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\ShopTypeController;
 use App\Http\Controllers\Api\TeamController;
-use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsurePermission;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(EnsureRole::class.':owner,manager')->group(function () {
+Route::middleware(EnsurePermission::class.':settings.manage')->group(function () {
     Route::get('settings', [SettingsController::class, 'show']);
     Route::put('settings', [SettingsController::class, 'update']);
 
@@ -15,6 +15,9 @@ Route::middleware(EnsureRole::class.':owner,manager')->group(function () {
     Route::get('settings/shop-type', [ShopTypeController::class, 'index']);
     Route::post('settings/shop-type', [ShopTypeController::class, 'store']);
 
+});
+
+Route::middleware(EnsurePermission::class.':team.manage')->group(function () {
     Route::get('team', [TeamController::class, 'index']);
     Route::post('team', [TeamController::class, 'store']);
     Route::patch('team/{id}', [TeamController::class, 'update']);

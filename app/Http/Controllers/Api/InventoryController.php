@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Inventory;
 use App\Models\Location;
 use App\Models\StockMovement;
@@ -11,8 +12,10 @@ use Illuminate\Validation\Rule;
 
 class InventoryController
 {
-    public function locations()
+    public function locations(Request $request)
     {
+        Permissions::authorize($request, 'stock.view');
+
         return Location::orderBy('name')->paginate(20);
     }
 
@@ -27,6 +30,8 @@ class InventoryController
 
     public function index(Request $request)
     {
+        Permissions::authorize($request, 'stock.view');
+
         return Inventory::when($request->boolean('low_stock'),
             fn ($q) => $q->whereColumn('quantity', '<=', 'reorder_level'))->orderBy('id')->paginate(20);
     }
@@ -51,8 +56,10 @@ class InventoryController
         return ['data' => $inventory];
     }
 
-    public function movements(int $id)
+    public function movements(Request $request, int $id)
     {
+        Permissions::authorize($request, 'stock.view');
+
         return StockMovement::where('inventory_id', Inventory::findOrFail($id)->id)->latest('id')->paginate(20);
     }
 
@@ -73,6 +80,6 @@ class InventoryController
 
     private function authorizeWrite(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory', 'inventory_officer']), 403);
+        Permissions::authorize($request, 'stock.manage');
     }
 }

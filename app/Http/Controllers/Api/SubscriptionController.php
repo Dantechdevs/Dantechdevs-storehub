@@ -5,6 +5,7 @@ use App\Models\Business;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPlan;
 use App\Services\SubscriptionService;
+use App\Support\Permissions;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 
@@ -20,7 +21,7 @@ class SubscriptionController
 
     public function changePlan(Request $request, SubscriptionService $service)
     {
-        abort_unless($request->attributes->get('role') === 'owner', 403);
+        Permissions::authorize($request, 'billing.manage');
         $code = $request->validate(['plan' => 'required|exists:subscription_plans,code'])['plan'];
         $subscription = $service->ensure(Business::findOrFail(Tenant::id()));
         $subscription->update(['next_plan_id' => SubscriptionPlan::where('code', $code)->value('id')]);
@@ -30,7 +31,7 @@ class SubscriptionController
 
     public function invoices(Request $request)
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager']), 403);
+        Permissions::authorize($request, 'billing.view');
 
         return SubscriptionInvoice::latest('period_start')->paginate(20);
     }

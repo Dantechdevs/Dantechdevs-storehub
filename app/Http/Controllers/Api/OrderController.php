@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Services\OrderService;
@@ -11,8 +12,10 @@ use Illuminate\Validation\Rule;
 
 class OrderController
 {
-    public function customers()
+    public function customers(Request $request)
     {
+        Permissions::authorize($request, 'customers.view');
+
         return Customer::orderBy('name')->paginate(20);
     }
 
@@ -29,14 +32,18 @@ class OrderController
         return response()->json(['data' => Customer::create($data)], 201);
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        Permissions::authorize($request, 'orders.view');
+
         return Order::latest('id')->paginate(20);
     }
 
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
-        return ['data' => Order::with('items')->findOrFail($id)];
+        Permissions::authorize($request, 'orders.view');
+
+        return ['data' => $this->withoutCosts($request, Order::with('items')->findOrFail($id))];
     }
 
     public function store(Request $request, OrderService $orders)
@@ -57,14 +64,14 @@ class OrderController
 
         $order = $orders->create($data, $key, $request->user()->id);
 
-        return response()->json(['data' => $order], $order->wasRecentlyCreated ? 201 : 200);
+        return response()->json(['data' => $this->withoutCosts($request, $order)], $order->wasRecentlyCreated ? 201 : 200);
     }
 
     public function complete(Request $request, OrderService $orders, int $id)
     {
         $this->authorizeSales($request);
 
-        return ['data' => $orders->changeStatus($id, 'completed', $request->user()->id)];
+        return ['data' => $this->withoutCosts($request, $orders->changeStatus($id, 'completed', $request->user()->id))];
     }
 
     /** Records cash taken at the till. The order must still be pending and unpaid. */
@@ -86,12 +93,21 @@ class OrderController
         $order = $orders->changeStatus($id, 'cancelled', $request->user()->id);
         Audit::log('order.cancel', 'order', $order->id, ['order_number' => $order->order_number]);
 
-        return ['data' => $order];
+        return ['data' => $this->withoutCosts($request, $order)];
     }
 
-    /** "sales_attendant" is the role the Team page assigns; "sales" is kept for older accounts. */
+    /** Cost prices are only for roles that may see them. */
+    private function withoutCosts(Request $request, Order $order): Order
+    {
+        if ($order->relationLoaded('items') && ! Permissions::allows($request, 'costs.view')) {
+            $order->items->each->makeHidden('cost_price');
+        }
+
+        return $order;
+    }
+
     private function authorizeSales(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'sales', 'sales_attendant']), 403);
+        Permissions::authorize($request, 'sales.manage');
     }
 }

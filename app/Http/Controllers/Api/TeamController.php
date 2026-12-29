@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class TeamController
 {
     /** "owner" can never be assigned through the API. */
-    private const ROLES = ['manager', 'sales_attendant', 'inventory_officer'];
+    private const ROLES = ['manager', 'store_manager', 'cashier', 'sales_attendant', 'inventory_officer', 'accountant'];
 
     public function index()
     {

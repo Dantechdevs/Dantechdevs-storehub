@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Business;
 use App\Models\OrderItem;
 use App\Support\Tenant;
@@ -13,7 +14,7 @@ class ReportAnalysisController
 
     public function __invoke(Request $request)
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager']), 403);
+        Permissions::authorize($request, 'reports.view');
         $input = $request->validate([
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],

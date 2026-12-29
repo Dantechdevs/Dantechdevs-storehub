@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Category;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class CategoryController
 
     public function store(Request $request)
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory']), 403);
+        Permissions::authorize($request, 'catalog.manage');
 
         $data = $request->validate(['name' => ['required', 'string', 'max:100',
             Rule::unique('categories')->where('business_id', Tenant::id())]]);

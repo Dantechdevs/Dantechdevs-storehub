@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Product;
 use App\Services\ProductImageImportService;
 use App\Support\Audit;
@@ -65,6 +66,6 @@ class ProductImageBulkController
 
     private function authorizeStaff(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory']), 403);
+        Permissions::authorize($request, 'catalog.manage');
     }
 }

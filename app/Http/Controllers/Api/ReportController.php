@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Business;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -12,7 +13,7 @@ class ReportController
 {
     public function summary(Request $request)
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager']), 403);
+        Permissions::authorize($request, 'reports.view');
 
         // Days and months follow the shop's own time zone, not UTC.
         $tz = \App\Models\Business::findOrFail(\App\Support\Tenant::id())->timezone ?: 'Africa/Nairobi';

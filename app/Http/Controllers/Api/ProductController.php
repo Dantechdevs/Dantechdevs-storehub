@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\Permissions;
 use App\Models\Product;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -9,14 +10,24 @@ use Illuminate\Validation\Rule;
 /** IDs are looked up here, not by route binding, so the tenant is already set. */
 class ProductController
 {
-    public function index()
+    public function index(Request $request)
     {
-        return Product::latest('id')->paginate(20);
+        $page = Product::latest('id')->paginate(20);
+        if (! Permissions::allows($request, 'costs.view')) {
+            $page->getCollection()->each->makeHidden('cost_price');
+        }
+
+        return $page;
     }
 
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
-        return ['data' => Product::findOrFail($id)];
+        $product = Product::findOrFail($id);
+        if (! Permissions::allows($request, 'costs.view')) {
+            $product->makeHidden('cost_price');
+        }
+
+        return ['data' => $product];
     }
 
     public function store(Request $request)
@@ -46,7 +57,7 @@ class ProductController
 
     private function authorizeWrite(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('role'), ['owner', 'manager', 'inventory', 'inventory_officer']), 403);
+        Permissions::authorize($request, 'catalog.manage');
     }
 
     private function validated(Request $request, ?Product $product = null): array
