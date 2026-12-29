@@ -8,8 +8,8 @@ class Product extends Model
 {
     use BelongsToBusiness;
 
-    protected $fillable = ['category_id', 'name', 'sku', 'description', 'cost_price', 'selling_price'];
-    protected $casts = ['cost_price' => 'decimal:2', 'selling_price' => 'decimal:2'];
+    protected $fillable = ['category_id', 'name', 'sku', 'description', 'cost_price', 'selling_price', 'compare_at_price'];
+    protected $casts = ['cost_price' => 'decimal:2', 'selling_price' => 'decimal:2', 'compare_at_price' => 'decimal:2'];
 
     protected static function booted(): void
     {

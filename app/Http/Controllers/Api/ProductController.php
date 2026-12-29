@@ -53,7 +53,14 @@ class ProductController
     {
         $need = $product ? 'sometimes' : 'required';
 
+        $price = $request->input('selling_price', $product?->selling_price);
+
         return $request->validate([
+            'compare_at_price' => ['nullable', 'numeric', 'max:999999999', function ($attribute, $value, $fail) use ($price) {
+                if ((float) $value <= (float) $price) {
+                    $fail('The old price must be higher than the selling price.');
+                }
+            }],
             'name' => [$need, 'string', 'max:150'],
             'sku' => [$need, 'string', 'max:64',
                 Rule::unique('products')->where('business_id', Tenant::id())->ignore($product?->id)],

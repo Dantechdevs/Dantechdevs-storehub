@@ -34,11 +34,12 @@ class StorefrontController
         Tenant::set($business->id);
         try {
             return Product::query()
-                ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id', 'image_url'])
+                ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id', 'image_url', 'compare_at_price'])
                 ->addSelect(['stock' => Inventory::query()->selectRaw('COALESCE(SUM(quantity), 0)')
                     ->whereColumn('product_id', 'products.id')])
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
                 ->when($request->filled('category'), fn ($q) => $q->where('category_id', (int) $request->query('category')))
+                ->when($request->query('sort') === 'sale', fn ($q) => $q->whereColumn('compare_at_price', '>', 'selling_price'))
                 ->when(true, fn ($q) => match ((string) $request->query('sort')) {
                     'price_asc' => $q->orderBy('selling_price')->orderBy('name'),
                     'price_desc' => $q->orderByDesc('selling_price')->orderBy('name'),
@@ -48,7 +49,8 @@ class StorefrontController
                 ->paginate(12)
                 ->through(fn ($p) => [
                     'id' => $p->id, 'name' => $p->name, 'description' => $p->description,
-                    'price' => $p->selling_price, 'category_id' => $p->category_id, 'image_url' => $p->image_url, 'in_stock' => (int) $p->stock > 0,
+                    'price' => $p->selling_price,
+                    'compare_at_price' => (float) $p->compare_at_price > (float) $p->selling_price ? $p->compare_at_price : null, 'category_id' => $p->category_id, 'image_url' => $p->image_url, 'in_stock' => (int) $p->stock > 0,
                 ]);
         } finally {
             Tenant::forget();
