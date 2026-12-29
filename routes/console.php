@@ -25,3 +25,5 @@ Artisan::command('billing:paid {number} {reference}', function (string $number, 
 })->purpose('Record a subscription payment');
 
 Schedule::command('billing:run')->daily();
+
+Schedule::command('storehub:expire-storefront-orders')->everyTenMinutes();
