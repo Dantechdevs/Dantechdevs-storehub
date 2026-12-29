@@ -131,7 +131,7 @@ export function CartPanel({ shop, mpesaOff = false }: { shop: ReturnType<typeof 
             <button className={pay} disabled={busy}>{busy ? "Please wait…" : "Send M-Pesa prompt again"}</button>
           </form>
         ) : null}
-        {paid || cancelled ? <button className={ghost} onClick={shop.reset}>Start a new order</button> : null}
+        {paid || cancelled || !pending ? <button className={ghost} onClick={shop.reset}>Start a new order</button> : null}
       </section>
     );
   }
