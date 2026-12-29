@@ -2827,6 +2827,16 @@
                     }
                 }
             }
+        },
+        "/my-store/hub": {
+            "get": {
+                "summary": "Industry hub: stock health by category",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         }
     }
 }

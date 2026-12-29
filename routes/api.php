@@ -53,6 +53,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'destroy']);
 
             Route::get('my-store', MyStoreController::class);
+            Route::get('my-store/hub', \App\Http\Controllers\Api\IndustryHubController::class);
             require __DIR__.'/tenant_team.php';
             require __DIR__.'/tenant_marketing.php';
             require __DIR__.'/tenant_ai.php';

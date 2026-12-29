@@ -60,6 +60,12 @@ class SeedDemoData extends Command
             ['LED Bulb 9W', 'ELC-001', 90, 180, 'Electrical'], ['Cable 2.5mm Roll', 'ELC-002', 4200, 5400, 'Electrical'],
             ['Cement 50kg', 'BLD-001', 680, 780, 'Building materials'], ['Nails 1kg', 'BLD-002', 130, 200, 'Building materials'],
         ]],
+        'restaurant' => ['Savanna Cafe', [
+            ['Chicken and Chips', 'MEL-001', 220, 450, 'Meals'], ['Beef Pilau', 'MEL-002', 150, 320, 'Meals'],
+            ['Samosa', 'SNC-001', 25, 60, 'Snacks'], ['Chapati', 'SNC-002', 10, 30, 'Snacks'],
+            ['Kenyan Tea', 'HOT-001', 20, 60, 'Hot drinks'], ['Cappuccino', 'HOT-002', 90, 220, 'Hot drinks'],
+            ['Fresh Juice', 'CLD-001', 80, 180, 'Cold drinks'], ['Cake Slice', 'DST-001', 100, 250, 'Desserts'],
+        ]],
         'general' => ['Mtaani General Store', [
             ['Exercise Book', 'GEN-001', 35, 60, 'Popular'], ['Ballpoint Pen', 'GEN-002', 12, 25, 'Popular'],
             ['Torch', 'GEN-003', 200, 350, 'New arrivals'], ['Umbrella', 'GEN-004', 280, 500, 'New arrivals'],
