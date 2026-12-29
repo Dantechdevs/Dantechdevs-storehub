@@ -17,6 +17,7 @@ export interface StoreProduct {
   name: string;
   description: string | null;
   price: string;
+  compare_at_price?: string | null;
   in_stock: boolean;
   category_id: number | null;
   image_url?: string | null;
