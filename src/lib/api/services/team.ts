@@ -1,13 +1,16 @@
 import { apiRequest } from "../client";
 
-export const ASSIGNABLE_ROLES = ["manager", "sales_attendant", "inventory_officer"] as const;
+export const ASSIGNABLE_ROLES = ["manager", "store_manager", "cashier", "sales_attendant", "inventory_officer", "accountant"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const ROLE_LABELS: Record<string, string> = {
   owner: "Owner",
-  manager: "Manager",
-  sales_attendant: "Sales attendant",
-  inventory_officer: "Inventory officer",
+  manager: "Business manager",
+  store_manager: "Store manager",
+  cashier: "Cashier",
+  sales_attendant: "Salesperson",
+  inventory_officer: "Inventory manager",
+  accountant: "Accountant",
 };
 
 export interface TeamMember {

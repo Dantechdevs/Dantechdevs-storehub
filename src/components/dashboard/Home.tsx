@@ -9,14 +9,15 @@ const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
 const day = (d: Date) => d.toLocaleDateString("en-CA");
 
 interface Props {
-  manage: boolean;
+  can: (permission: string) => boolean;
   orders: Order[];
   products: Product[];
   low: { id: number | string; product_id: number | string; quantity: number }[];
   go: (view: "products" | "orders" | "reports" | "inventory") => void;
 }
 
-export function Home({ manage, orders, products, low, go }: Props) {
+export function Home({ can, orders, products, low, go }: Props) {
+  const manage = can("reports.view");
   const [days, setDays] = useState(7);
   const [report, setReport] = useState<Analysis | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -29,8 +30,9 @@ export function Home({ manage, orders, products, low, go }: Props) {
     reportService.analysis(day(from), day(new Date())).then((r) => setReport(r.data)).catch(() => setReport(null));
   }, [manage, days]);
   useEffect(() => {
+    if (!can("customers.view")) return;
     customerService.list().then((r) => setNames(Object.fromEntries(r.data.map((c) => [String(c.id), c.name])))).catch(() => {});
-  }, []);
+  }, [can("customers.view")]);
 
   const change = (now: number, before: number) =>
     before > 0 ? `${now >= before ? "▲" : "▼"} ${Math.abs(((now - before) / before) * 100).toFixed(0)}% vs previous ${days} days` : "No earlier sales to compare";
@@ -45,7 +47,7 @@ export function Home({ manage, orders, products, low, go }: Props) {
           <strong className="block text-xl">Make your store stand out</strong>
           <span>Add products, share your store and watch your sales here.</span>
         </div>
-        <button onClick={() => go("products")}>＋ Add product</button>
+        {can("catalog.manage") ? <button onClick={() => go("products")}>＋ Add product</button> : null}
       </section>
 
       {manage ? (
@@ -83,7 +85,7 @@ export function Home({ manage, orders, products, low, go }: Props) {
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="card lg:col-span-2">
+        {can("orders.view") ? <section className="card lg:col-span-2">
           <div className="row"><h2>Recent orders</h2><button onClick={() => go("orders")}>View all</button></div>
           <table>
             <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Payment</th><th>Status</th></tr></thead>
@@ -100,8 +102,8 @@ export function Home({ manage, orders, products, low, go }: Props) {
             </tbody>
           </table>
           {orders.length === 0 ? <p className="muted">No orders yet.</p> : null}
-        </section>
-        <section className="card">
+        </section> : null}
+        {can("stock.view") ? <section className="card">
           <div className="row"><h2>Low stock</h2><button onClick={() => go("inventory")}>Restock</button></div>
           {low.slice(0, 6).map((l) => (
             <p key={l.id} className="row border-t py-2">
@@ -110,7 +112,7 @@ export function Home({ manage, orders, products, low, go }: Props) {
             </p>
           ))}
           {low.length === 0 ? <p className="muted">Nothing is running low.</p> : null}
-        </section>
+        </section> : null}
       </div>
     </>
   );

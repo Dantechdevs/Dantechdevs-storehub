@@ -81,7 +81,7 @@ function ShopTypePicker({ onDone }: { onDone: () => Promise<boolean> }) {
   );
 }
 
-export function Products(_props: { storeUrl?: string }) {
+export function Products({ canSetUp }: { storeUrl?: string; canSetUp: boolean }) {
   const { rows, error, act } = useRows("products");
   const cats = useRows("categories");
   const [q, setQ] = useState("");
@@ -114,7 +114,7 @@ export function Products(_props: { storeUrl?: string }) {
           ) : null}
         </section>
       ) : null}
-      {cats.loaded && cats.rows.length === 0 && !edit ? <ShopTypePicker onDone={() => cats.act(async () => {})} /> : null}
+      {canSetUp && cats.loaded && cats.rows.length === 0 && !edit ? <ShopTypePicker onDone={() => cats.act(async () => {})} /> : null}
       {edit ? (
         <form className="card space-y-2" onSubmit={save}>
           <h2>{edit["id"] ? "Edit product" : "New product"}</h2>
@@ -181,7 +181,7 @@ async function receipt(id: number) {
   win.print();
 }
 
-export function Orders({ children }: { children?: ReactNode }) {
+export function Orders({ children, canSell }: { children?: ReactNode; canSell: boolean }) {
   const { rows, error, act } = useRows("orders");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
@@ -195,7 +195,7 @@ export function Orders({ children }: { children?: ReactNode }) {
             <p className="row"><span>{ksh(o["total"])}</span><span className={o["payment_status"] === "paid" ? "active" : "suspended"}>{o["payment_status"]}</span></p>
             <p className="row">
               <button className={soft} onClick={() => void act(() => receipt(o["id"]))}>Print receipt</button>
-              {o["status"] === "pending" ? <>
+              {canSell && o["status"] === "pending" ? <>
                 <button className={soft} onClick={() => void act(() => api.post(`orders/${o["id"]}/complete`))}>Complete</button>
                 <button className={soft} onClick={() => window.confirm("Cancel this order?") && void act(() => api.post(`orders/${o["id"]}/cancel`))}>Cancel</button>
               </> : null}
@@ -208,7 +208,7 @@ export function Orders({ children }: { children?: ReactNode }) {
   );
 }
 
-export function Customers() {
+export function Customers({ canSell }: { canSell: boolean }) {
   const { rows, error, act } = useRows("customers");
   const orders = useRows("orders").rows;
   const [q, setQ] = useState("");
@@ -219,10 +219,10 @@ export function Customers() {
   }
   return (
     <Page title="Customers" search={q} setSearch={setQ} error={error}>
-      <form className="card grid gap-2 sm:grid-cols-4" onSubmit={add}>
+      {canSell ? <form className="card grid gap-2 sm:grid-cols-4" onSubmit={add}>
         {(["name", "phone", "email"] as const).map((k) => <input key={k} className={box} aria-label={k} placeholder={k} required={k !== "email"} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />)}
         <button className={main}>Add customer</button>
-      </form>
+      </form> : null}
       <div className={grid}>
         {rows.filter((c) => has(`${c["name"]} ${c["phone"]}`, q)).map((c) => {
           const history = orders.filter((o) => o["customer_id"] === c["id"]);
@@ -243,7 +243,7 @@ export function Customers() {
   );
 }
 
-export function Stock() {
+export function Stock({ canEdit }: { canEdit: boolean }) {
   const { rows, error, act } = useRows("inventory");
   const products = useRows("products").rows;
   const places = useRows("locations").rows;
@@ -259,7 +259,7 @@ export function Stock() {
   }
   return (
     <Page title="Inventory" search={q} setSearch={scan} error={error} action={<button className={low ? main : soft} aria-pressed={low} onClick={() => setLow(!low)}>Low stock only</button>}>
-      <section className="card grid gap-2 sm:grid-cols-4">
+      {canEdit ? <section className="card grid gap-2 sm:grid-cols-4">
         {([["product_id", "Product", products], ["location_id", "Location", places]] as const).map(([k, label, list]) => (
           <select key={k} className={box} aria-label={label} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
             <option value="">{label}</option>{list.map((x) => <option key={x["id"]} value={x["id"]}>{x["name"]}</option>)}
@@ -269,14 +269,14 @@ export function Stock() {
         <input className={box} aria-label="Note" placeholder="Note (needed to adjust)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         <button className={main} disabled={!f.product_id || !(Number(f.quantity) > 0)} onClick={() => void move("receive")}>Receive stock</button>
         <button className={soft} disabled={!f.product_id || !Number(f.quantity) || !f.note} onClick={() => void move("adjust")}>Adjust (+ or −)</button>
-      </section>
+      </section> : null}
       <div className={grid}>
         {rows.filter((r) => (!low || r["quantity"] <= r["reorder_level"]) && has(name(products, r["product_id"]), q)).map((r) => (
           <article key={r["id"]} className="card space-y-2">
             <h2>{name(products, r["product_id"])}</h2>
             <p className="row"><span>{name(places, r["location_id"])}</span><strong className={r["quantity"] <= r["reorder_level"] ? "suspended" : "active"}>{r["quantity"]} in stock</strong></p>
             <label className="block text-sm">Reorder level
-              <input className={box} type="number" min="0" defaultValue={r["reorder_level"]}
+              <input className={box} type="number" min="0" disabled={!canEdit} defaultValue={r["reorder_level"]}
                 onBlur={(e) => Number(e.target.value) !== r["reorder_level"] && void act(() => apiRequest(`inventory/${r["id"]}/reorder-level`, { method: "PUT", body: { reorder_level: Number(e.target.value) } }))} />
             </label>
           </article>

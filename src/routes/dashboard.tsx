@@ -22,7 +22,6 @@ import { useApiSubmit } from "@/hooks/use-api-submit";
 import {
   ApiError,
   authService,
-  canManage,
   customerService,
   describeApiError,
   getAuthToken,
@@ -63,11 +62,16 @@ function DashboardPage() {
   const load = useCallback(async () => {
     if (getAuthToken() === null) return navigate({ to: "/login" });
     try {
+      // Ask what this person may do first, so nothing they cannot see is requested.
+      const mine = (await storefrontService.mine()).data;
+      setStore(mine);
+      const may = (p: string) => mine.permissions.includes(p);
+      const none = { data: [], meta: { total: 0, last_page: 1 } };
       const [products, orders, customers, low] = await Promise.all([
         productService.list(),
-        orderService.list(),
-        customerService.list(),
-        inventoryService.lowStock(),
+        may("orders.view") ? orderService.list() : (none as unknown as Awaited<ReturnType<typeof orderService.list>>),
+        may("customers.view") ? customerService.list() : (none as unknown as Awaited<ReturnType<typeof customerService.list>>),
+        may("stock.view") ? inventoryService.lowStock() : (none as unknown as Awaited<ReturnType<typeof inventoryService.lowStock>>),
       ]);
       // Orders arrive newest first: page back to the start of the month, at most 5 pages.
       const start = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -124,9 +128,7 @@ function DashboardPage() {
   const [notice, setNotice] = useState("");
   const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products" | "orders" | "customers" | "inventory" | "pos">("home");
   const [store, setStore] = useState<MyStore | null>(null);
-  useEffect(() => {
-    storefrontService.mine().then((r) => setStore(r.data)).catch(() => setStore(null));
-  }, []);
+  const can = (p: string) => store?.permissions.includes(p) ?? false;
   const storeUrl = store ? `${window.location.origin}/store/${store.slug}` : "";
   const jump = (id: string) => {
     setView("home");
@@ -150,6 +152,12 @@ function DashboardPage() {
     ["Total orders", total("Orders"), Coins, "violet"],
     ["Total customers", total("Customers"), Users, "teal"],
   ] as const;
+  // Each menu entry and the permission it needs ("" means everyone).
+  const needs: Record<string, string> = {
+    POS: "sales.manage", "My store": "", Products: "catalog.manage", Orders: "orders.view", Customers: "customers.view",
+    Inventory: "stock.view", Marketing: "marketing.manage", "AI tools": "ai.use", Reports: "reports.view",
+    Team: "team.manage", Subscription: "billing.view", Settings: "settings.manage",
+  };
   const menu: [string, string?][] = [
     ["POS"], ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Customers", "tools"], ["Inventory", "tools"],
     ["Marketing"], ["AI tools"], ["Reports"], ["Team"], ["Subscription"], ["Settings"],
@@ -158,14 +166,14 @@ function DashboardPage() {
     POS: ShoppingCart, "My store": Store, Products: Package, Orders: Receipt, Customers: Users, Inventory: Boxes, Marketing: Megaphone,
     "AI tools": Bot, Reports: BarChart3, Team: UserCog, Subscription: CreditCard, Settings,
   };
-  const storeCard = <MyStorePanel store={store} url={storeUrl} onSettings={canManage() ? () => setView("settings") : undefined} />;
+  const storeCard = <MyStorePanel store={store} url={storeUrl} onSettings={can("settings.manage") ? () => setView("settings") : undefined} />;
   return (
     <div className="sa dash">
       <aside>
         <div className="brand">Dantechdevs StoreHub</div>
         <button className={`nav ${view === "home" ? "on" : ""}`} onClick={() => setView("home")}><LayoutDashboard /> Dashboard</button>
         {menu
-          .filter(([label]) => canManage() || !["Marketing", "AI tools", "Reports", "Team", "Subscription", "Settings"].includes(label))
+          .filter(([label]) => !needs[label] || can(needs[label]))
           .map(([label, target]) => (
           <button
             key={label}
@@ -192,20 +200,20 @@ function DashboardPage() {
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
         {view === "products" ? (
-          <Products storeUrl={storeUrl} />
+          <Products storeUrl={storeUrl} canSetUp={can("settings.manage")} />
         ) : view === "pos" ? (
           <Pos onDone={load} />
         ) : view === "orders" ? (
-          <Orders>{data ? <SalesPanel products={data.products} orders={data.orders} onChange={load} /> : null}</Orders>
+          <Orders canSell={can("sales.manage")}>{data && can("sales.manage") ? <SalesPanel products={data.products} orders={data.orders} onChange={load} /> : null}</Orders>
         ) : view === "customers" ? (
-          <Customers />
+          <Customers canSell={can("sales.manage")} />
         ) : view === "inventory" ? (
-          <Stock />
+          <Stock canEdit={can("stock.manage")} />
         ) : view === "ai" ? (
           <AiPanel />
         ) : view === "settings" ? (
           <>
-            <PaymentsPanel />
+            {can("payments.account") ? <PaymentsPanel /> : null}
             <SettingsPanel />
           </>
         ) : view === "team" ? (
@@ -219,7 +227,7 @@ function DashboardPage() {
         ) : view === "store" ? (
           storeCard
         ) : (
-          <Home manage={canManage()} orders={data?.orders ?? []} products={data?.products ?? []} low={data?.low ?? []} go={setView} />
+          <Home can={can} orders={data?.orders ?? []} products={data?.products ?? []} low={data?.low ?? []} go={setView} />
         )}
       </main>
     </div>

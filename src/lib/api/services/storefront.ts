@@ -33,6 +33,8 @@ export interface StoreCategory {
 export interface MyStore extends StoreInfo {
   status: "active" | "suspended";
   products: number;
+  role: string;
+  permissions: string[];
 }
 
 export const storefrontService = {
