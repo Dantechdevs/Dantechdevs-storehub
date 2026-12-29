@@ -7,6 +7,7 @@ import { AiPanel } from "@/components/dashboard/AiPanel";
 import { Customers, Orders, Products, Stock } from "@/components/dashboard/Manage";
 import { Pos } from "@/components/dashboard/Pos";
 import { Home } from "@/components/dashboard/Home";
+import { IndustryHub } from "@/components/dashboard/IndustryHub";
 import { MyStorePanel } from "@/components/dashboard/MyStorePanel";
 import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
@@ -227,7 +228,7 @@ function DashboardPage() {
         ) : view === "store" ? (
           storeCard
         ) : (
-          <Home can={can} orders={data?.orders ?? []} products={data?.products ?? []} low={data?.low ?? []} go={setView} />
+          <><IndustryHub /><Home can={can} orders={data?.orders ?? []} products={data?.products ?? []} low={data?.low ?? []} go={setView} /></>
         )}
       </main>
     </div>
