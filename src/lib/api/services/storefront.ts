@@ -10,6 +10,7 @@ export interface StoreInfo {
   phone?: string | null; email?: string | null; address?: string | null;
   latitude?: string | number | null; longitude?: string | number | null;
   settings?: ShopExtras;
+  mpesa_enabled?: boolean;
 }
 
 export interface StoreProduct {

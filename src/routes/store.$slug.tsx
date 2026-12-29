@@ -153,7 +153,7 @@ function StorePage() {
                   <button type="button" onClick={() => setOpen(false)} className="mt-3 text-sm font-semibold text-[var(--brand)] underline">Keep shopping</button>
                 </div>
               ) : null}
-              <CartPanel shop={shop} />
+              <CartPanel shop={shop} mpesaOff={info?.mpesa_enabled === false} />
             </div>
           </div>
         </div>

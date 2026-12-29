@@ -92,7 +92,7 @@ const step = "grid h-8 w-8 place-items-center rounded-lg border border-slate-300
 const pay = "w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 const ghost = "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50";
 
-export function CartPanel({ shop }: { shop: ReturnType<typeof useCart> }) {
+export function CartPanel({ shop, mpesaOff = false }: { shop: ReturnType<typeof useCart>; mpesaOff?: boolean }) {
   const { cart, order, busy, error } = shop;
   const [form, setForm] = useState<CheckoutInput>({ name: "", phone: "", address_line: "" });
   // A coupon QR code opens the store with ?coupon=CODE.
@@ -170,6 +170,11 @@ export function CartPanel({ shop }: { shop: ReturnType<typeof useCart> }) {
       <p className="flex items-center justify-between border-t pt-3 text-base">
         <span className="text-slate-600">Subtotal</span><strong className="text-slate-900">{cart.currency_code} {cart.subtotal}</strong>
       </p>
+      {mpesaOff ? (
+        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">
+          This shop is not taking online payments yet. Please contact the shop to order.
+        </p>
+      ) : (
       <form className="space-y-3" onSubmit={submit}>
         <h3 className="font-semibold text-slate-900">Delivery and payment</h3>
         <div className="grid grid-cols-2 gap-3">
@@ -188,6 +193,7 @@ export function CartPanel({ shop }: { shop: ReturnType<typeof useCart> }) {
         </button>
         <p className="text-center text-xs text-slate-500">You will get an M-Pesa prompt on your phone. Enter your PIN to pay.</p>
       </form>
+      )}
     </section>
   );
 }

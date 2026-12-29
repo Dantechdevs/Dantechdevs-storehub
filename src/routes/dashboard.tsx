@@ -14,6 +14,7 @@ import { SubscriptionPanel } from "@/components/dashboard/SubscriptionPanel";
 import { ReportsPanel } from "@/components/dashboard/ReportsPanel";
 import { TeamPanel } from "@/components/dashboard/TeamPanel";
 import { SettingsPanel } from "@/components/dashboard/SettingsPanel";
+import { PaymentsPanel } from "@/components/dashboard/PaymentsPanel";
 import { FormNotice } from "@/components/site/FormNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -203,7 +204,10 @@ function DashboardPage() {
         ) : view === "ai" ? (
           <AiPanel />
         ) : view === "settings" ? (
-          <SettingsPanel />
+          <>
+            <PaymentsPanel />
+            <SettingsPanel />
+          </>
         ) : view === "team" ? (
           <TeamPanel />
         ) : view === "reports" ? (
