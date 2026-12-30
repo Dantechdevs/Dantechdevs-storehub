@@ -60,7 +60,16 @@ class OrderController
             'items' => 'required|array|min:1|max:50',
             'items.*.product_id' => ['required', 'integer', 'distinct', $owned('products')],
             'items.*.quantity' => 'required|integer|min:1|max:10000',
+            'items.*.serial_ids' => 'array',
+            'items.*.serial_ids.*' => 'integer|distinct',
         ]);
+        // At the till, a product with recorded units must be sold by serial.
+        foreach ($data['items'] as $item) {
+            $unsold = \App\Models\ProductSerial::where('product_id', $item['product_id'])->whereNull('order_item_id')->exists();
+            abort_if($unsold && count($item['serial_ids'] ?? []) !== (int) $item['quantity']
+                && ! \App\Models\Order::where('idempotency_key', (string) $request->header('Idempotency-Key'))->exists(),
+                422, 'Pick a serial or IMEI for each unit.');
+        }
         $key = (string) $request->header('Idempotency-Key');
         abort_if($key === '' || strlen($key) > 64, 422, 'An Idempotency-Key header (max 64) is required.');
 

@@ -3637,6 +3637,44 @@
                 }
             }
         },
+        "/serials": {
+            "get": {
+                "summary": "Unsold serial numbers",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Add serials and set warranty",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/serials/lookup": {
+            "get": {
+                "summary": "Warranty lookup",
+                "parameters": [
+                    {
+                        "name": "serial",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
         "/salon/stylists": {
             "post": {
                 "summary": "Add a stylist",

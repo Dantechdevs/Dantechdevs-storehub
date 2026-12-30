@@ -5,6 +5,7 @@ use App\Models\Business;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
+use App\Models\ProductSerial;
 use App\Support\Tenant;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -40,11 +41,23 @@ class OrderService
                     $line = (int) round($product->selling_price * 100) * $item['quantity'];
                     $this->stock->move($order->location_id, $product->id, -$item['quantity'],
                         'sale', $userId, $order->order_number);
-                    $order->items()->create([
+                    $row = $order->items()->create([
                         'product_id' => $product->id, 'name' => $product->name,
                         'unit_price' => $product->selling_price, 'cost_price' => $product->cost_price, 'quantity' => $item['quantity'],
                         'line_total' => number_format($line / 100, 2, '.', ''),
                     ]);
+                    if (! empty($item['serial_ids'])) {
+                        // Only unsold units of this product can be claimed, so two tills cannot sell the same one.
+                        $claimed = ProductSerial::whereIn('id', $item['serial_ids'])->where('product_id', $product->id)
+                            ->whereNull('order_item_id')->update([
+                                'order_item_id' => $row->id,
+                                'warranty_ends_on' => $product->warranty_months
+                                    ? now()->addMonthsNoOverflow($product->warranty_months)->toDateString() : null,
+                            ]);
+                        if ($claimed !== count($item['serial_ids']) || $claimed !== (int) $item['quantity']) {
+                            throw ValidationException::withMessages(['items' => 'A chosen serial is no longer available.']);
+                        }
+                    }
                     $cents += $line;
                 }
 
@@ -91,6 +104,8 @@ class OrderService
                         'return', $userId, $order->order_number);
                 }
                 $this->coupons->release($id);
+                ProductSerial::whereIn('order_item_id', $order->items->pluck('id'))
+                    ->update(['order_item_id' => null, 'warranty_ends_on' => null]);
             }
             $this->log($id, $to, $userId);
 
