@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\SalonService;
 use App\Models\SalonStylist;
+use App\Services\AppointmentService;
 use App\Support\Audit;
 use App\Support\Permissions;
 use App\Support\Tenant;
@@ -103,23 +104,8 @@ class SalonController
         $tz = $this->timezone();
         $start = CarbonImmutable::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time'], $tz)->utc();
 
-        $appointment = DB::transaction(function () use ($data, $start) {
-            // Locking the stylist makes two bookings for them run one after the other, so both cannot pass the check.
-            $stylist = SalonStylist::lockForUpdate()->findOrFail($data['stylist_id']);
-            $service = SalonService::findOrFail($data['service_id']);
-            $end = $start->addMinutes($service->duration_minutes);
-
-            $clash = Appointment::where('stylist_id', $stylist->id)->whereIn('status', ['booked', 'completed'])
-                ->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists();
-            abort_if($clash, 422, "{$stylist->name} already has an appointment at that time.");
-
-            return Appointment::create([
-                'service_id' => $service->id, 'stylist_id' => $stylist->id,
-                'customer_name' => $data['customer_name'], 'customer_phone' => $data['customer_phone'] ?? null,
-                'starts_at' => $start, 'ends_at' => $end, 'price' => $service->price,
-                'status' => 'booked', 'note' => $data['note'] ?? null,
-            ]);
-        });
+        $appointment = app(AppointmentService::class)->book((int) $data['service_id'], (int) $data['stylist_id'], $start,
+            $data['customer_name'], $data['customer_phone'] ?? null, $data['note'] ?? null);
 
         return response()->json(['data' => $this->present($appointment,
             SalonService::findOrFail($appointment->service_id)->name,
