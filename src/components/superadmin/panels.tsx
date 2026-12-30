@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type DependencyList, type FormEvent } from "react";
+import { Hammer, Shirt, ShoppingBasket, Smartphone, Sparkles, Sprout, Store, UtensilsCrossed } from "lucide-react";
+import { useCallback, useEffect, useState, type CSSProperties, type DependencyList, type FormEvent } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { describeApiError, superAdminService, type PlatformOverview } from "@/lib/api";
@@ -320,20 +321,43 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
   );
 }
 
+const HUB_STYLES = [
+  [/fashion|cloth/i, Shirt, "#7c3aed"],
+  [/electronic/i, Smartphone, "#2563eb"],
+  [/grocer|supermarket/i, ShoppingBasket, "#16a34a"],
+  [/agric|farm/i, Sprout, "#65a30d"],
+  [/beauty|cosmetic/i, Sparkles, "#db2777"],
+  [/hardware|building/i, Hammer, "#ea580c"],
+  [/restaurant|caf/i, UtensilsCrossed, "#dc2626"],
+] as const;
+
 export function Industries() {
   const { data, error } = useLoad(() => platformService.industries(), []);
+  const hubs = [...(data?.data ?? [])].sort((a, b) => b.businesses - a.businesses);
+  const total = hubs.reduce((sum, t) => sum + t.businesses, 0);
   return (
     <>
       <State error={error} loading={!data && !error} />
-      <div className="cards">
-        {data?.data.map((t) => (
-          <section key={t.key} className="card">
-            <h2>{t.hub ?? t.label}</h2>
-            <p className="muted">{t.label}</p>
-            <p className="text-3xl font-bold">{t.businesses}<span className="muted text-sm"> businesses</span></p>
-            <p className="muted">{t.categories.join(" · ")}</p>
-          </section>
-        ))}
+      {data ? <p className="muted">{total} {total === 1 ? "business" : "businesses"} across {hubs.length} industries</p> : null}
+      <div className="hubs">
+        {hubs.map((t) => {
+          const [, Icon, colour] = HUB_STYLES.find(([match]) => match.test(t.label)) ?? [null, Store, "#0ea5a4"];
+          const share = total ? Math.round((t.businesses / total) * 100) : 0;
+          return (
+            <section key={t.key} className="hub" style={{ "--c": colour } as CSSProperties}>
+              <div className="hub-head">
+                <span className="hub-icon"><Icon className="size-6" /></span>
+                <div>
+                  <h2>{t.hub ?? t.label}</h2>
+                  <p className="muted">{t.label}</p>
+                </div>
+              </div>
+              <p><strong>{t.businesses}</strong> <span className="muted">{t.businesses === 1 ? "business" : "businesses"} · {share}%</span></p>
+              <div className="hub-bar"><span style={{ width: share + "%" }} /></div>
+              <ul>{t.categories.map((c) => <li key={c}>{c}</li>)}</ul>
+            </section>
+          );
+        })}
       </div>
     </>
   );

@@ -33,3 +33,15 @@
 .sa.admin .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .sa.admin .stat,.sa.admin .cards>.card{box-shadow:0 6px 20px rgb(17 26 68/.06)}
 @media(max-width:760px){.sa.admin,.sa.admin.slim{grid-template-columns:minmax(0,1fr)}.sa.admin.open aside{display:flex;position:fixed;inset:0 25% 0 0;z-index:30;height:100%}.sa.admin .topbar{padding:10px 12px}}
+
+.sa .hubs{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.sa .hub{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--sa-card);border:1px solid var(--sa-line);border-top:4px solid var(--c);box-shadow:0 6px 20px rgb(17 26 68/.06);transition:transform .15s,box-shadow .15s}
+.sa .hub:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgb(17 26 68/.12)}
+.sa .hub-head{display:flex;align-items:center;gap:12px}
+.sa .hub h2{font-weight:700;font-size:15px;line-height:1.3}
+.sa .hub-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,white)}
+.sa .hub strong{font-size:28px}
+.sa .hub-bar{height:6px;border-radius:99px;background:var(--sa-line);overflow:hidden}
+.sa .hub-bar span{display:block;height:100%;background:var(--c)}
+.sa .hub ul{display:flex;flex-wrap:wrap;gap:6px}
+.sa .hub li{font-size:12px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 9%,white)}
