@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api";
-import { restaurantService, type KitchenOrder, type KitchenStatus, type RestaurantTable } from "@/lib/api/services/restaurant";
+import { restaurantService, type KitchenOrder, type KitchenStatus, type RestaurantTable, type TableOrder } from "@/lib/api/services/restaurant";
 
 const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
 const LABEL: Record<KitchenStatus, string> = { new: "New", preparing: "Preparing", ready: "Ready", served: "Served" };
@@ -21,20 +21,23 @@ function useLive<T>(load: () => Promise<T>) {
     const timer = setInterval(() => void refresh(), 15000);
     return () => clearInterval(timer);
   }, [refresh]);
-  return { data, error, setError, refresh };
+  return { data, error, refresh };
 }
 
 export function Kitchen({ canWork }: { canWork: boolean }) {
-  const { data, error, setError, refresh } = useLive(restaurantService.kitchen);
+  const { data, error: loadError, refresh } = useLive(restaurantService.kitchen);
+  const [problem, setProblem] = useState("");
+  const error = problem || loadError;
   const [busy, setBusy] = useState(false);
 
   async function advance(o: KitchenOrder) {
     const to = NEXT[o.kitchen_status as keyof typeof NEXT];
     setBusy(true);
+    setProblem("");
     try {
       await restaurantService.advance(o.id, to);
     } catch (e) {
-      setError(describeApiError(e));
+      setProblem(describeApiError(e));
     } finally {
       setBusy(false);
       void refresh();
@@ -65,18 +68,23 @@ export function Kitchen({ canWork }: { canWork: boolean }) {
 }
 
 export function Tables({ canManage, canSell, onChange }: { canManage: boolean; canSell: boolean; onChange: () => void }) {
-  const { data, error, setError, refresh } = useLive(restaurantService.tables);
+  const { data, error: loadError, refresh } = useLive(restaurantService.tables);
+  const [problem, setProblem] = useState("");
+  const error = problem || loadError;
   const [form, setForm] = useState({ name: "", seats: "4" });
   const [busy, setBusy] = useState(false);
+  const [phones, setPhones] = useState<Record<number, string>>({});
+  const [notice, setNotice] = useState("");
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
-    setError("");
+    setProblem("");
+    setNotice("");
     try {
       await work();
       return true;
     } catch (e) {
-      setError(describeApiError(e));
+      setProblem(describeApiError(e));
       return false;
     } finally {
       setBusy(false);
@@ -101,9 +109,28 @@ export function Tables({ canManage, canSell, onChange }: { canManage: boolean; c
     });
   }
 
+  const validPhone = (p = "") => /^(\+?254|0)[17][0-9]{8}$/.test(p.replace(/[\s-]/g, ""));
+
+  async function sendPrompt(t: RestaurantTable, o: TableOrder) {
+    await run(async () => {
+      await restaurantService.payMpesa(o.id, (phones[t.id] ?? "").replace(/[\s-]/g, ""));
+      setNotice(`M-Pesa prompt sent for ${o.order_number}. Ask the customer to enter their PIN, then tap Check M-Pesa payment.`);
+    });
+  }
+
+  async function checkPayment(o: TableOrder) {
+    await run(async () => {
+      const r = (await restaurantService.verifyPayment(o.pending_payment_id as number)).data;
+      if (r.status === "success") setNotice(`${o.order_number} is paid.`);
+      else if (r.status === "failed") setProblem(`The M-Pesa payment failed${r.result ? `: ${r.result}` : ""}. You can send the prompt again.`);
+      else setNotice("No confirmation from M-Pesa yet. Wait a few seconds and check again.");
+    });
+  }
+
   return (
     <div className="space-y-4">
       {error ? <p role="alert" className="suspended">{error}</p> : null}
+      {notice ? <p role="status" className="card">{notice}</p> : null}
       {canManage ? (
         <form className="card flex flex-wrap items-end gap-3" onSubmit={(e) => void add(e)}>
           <label className="grid gap-1">Table name<Input required maxLength={40} placeholder="e.g. T1 or Patio 2" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
@@ -123,9 +150,19 @@ export function Tables({ canManage, canSell, onChange }: { canManage: boolean; c
                 <p className="row"><span>{o.order_number}</span><span className="tag">{o.kitchen_status ? LABEL[o.kitchen_status] : "—"}</span></p>
                 <ul className="muted">{o.items.map((i) => <li key={i.name}>{i.quantity} × {i.name}</li>)}</ul>
                 <p className="row"><span>{ksh(o.total)}</span><span className={o.payment_status === "paid" ? "active" : "suspended"}>{o.payment_status}</span></p>
+                {canSell && o.payment_status === "unpaid" ? (
+                  o.pending_payment_id ? (
+                    <Button variant="outline" size="sm" disabled={busy} onClick={() => void checkPayment(o)}>Check M-Pesa payment</Button>
+                  ) : (
+                    <Button variant="outline" size="sm" disabled={busy || !validPhone(phones[t.id])} onClick={() => void sendPrompt(t, o)}>Send M-Pesa prompt</Button>
+                  )
+                ) : null}
               </div>
             ))}
-            {t.occupied && canSell ? <Button disabled={busy} onClick={() => void closeWithCash(t)}>{Number(t.amount_due) > 0 ? `Pay ${ksh(t.amount_due)} cash and close` : "Close table"}</Button> : null}
+            {canSell && t.orders.some((o) => o.payment_status === "unpaid" && !o.pending_payment_id) ? (
+              <Input type="tel" aria-label={`Customer phone for ${t.name}`} placeholder="Customer M-Pesa phone, e.g. 0712345678" value={phones[t.id] ?? ""} onChange={(e) => setPhones({ ...phones, [t.id]: e.target.value })} />
+            ) : null}
+            {t.occupied && canSell ? <Button disabled={busy || t.orders.some((o) => o.pending_payment_id)} onClick={() => void closeWithCash(t)}>{Number(t.amount_due) > 0 ? `Pay ${ksh(t.amount_due)} cash and close` : "Close table"}</Button> : null}
             {canManage && !t.occupied ? (
               <Button variant="outline" size="sm" disabled={busy} onClick={() => window.confirm(`Delete ${t.name}?`) && void run(() => restaurantService.removeTable(t.id))}>Delete table</Button>
             ) : null}
