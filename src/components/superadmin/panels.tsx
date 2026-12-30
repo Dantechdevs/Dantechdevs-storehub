@@ -416,11 +416,41 @@ export function Transactions() {
 }
 
 export function Settings() {
-  const { data, error } = useLoad(() => platformService.settings(), []);
+  const { data, error, setError, reload } = useLoad(() => platformService.settings(), []);
+  const [saved, setSaved] = useState(false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaved(false);
+    try {
+      await api.post("superadmin/billing-settings", Object.fromEntries(new FormData(event.currentTarget)));
+      await reload();
+      setSaved(true);
+    } catch (e) {
+      setError(describeApiError(e));
+    }
+  }
+  const values = Object.fromEntries(Object.entries(data?.data ?? {}));
+  const editable = [["trial_days", "Free trial (days)", 0, 90], ["due_days", "Invoice due after (days)", 1, 60], ["grace_days", "Grace period (days)", 0, 60]] as const;
   return (
     <section className="card">
       <State error={error} loading={!data && !error} />
-      <p className="muted">These are set in the server configuration and are read-only here.</p>
+      {data ? (
+        <form className="settings-form" onSubmit={(e) => void save(e)} onChange={() => setSaved(false)}>
+          <h2>Billing</h2>
+          <div className="tiles">
+            {editable.map(([name, label, min, max]) => (
+              <label key={name}>{label}
+                <input className={`${field} mt-1 w-full`} name={name} type="number" min={min} max={max} defaultValue={String(values[label] ?? "")} required />
+              </label>
+            ))}
+          </div>
+          <button className="save">Save changes</button>
+          {saved ? <span role="status" className="active"> Saved.</span> : null}
+        </form>
+      ) : null}
+      <h2 className="mt-4">All settings</h2>
+      <p className="muted">The default plan and M-Pesa mode are changed on the server.</p>
       {data ? (
         <dl className="tiles">
           {Object.entries(data.data).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{String(value)}</dd></div>)}
