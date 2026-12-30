@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\Inventory;
+use App\Models\StockBatch;
 use App\Models\PaymentAccount;
 use App\Models\Product;
 use App\Support\Tenant;
@@ -46,6 +47,9 @@ class StorefrontController
                 ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id', 'image_url', 'compare_at_price'])
                 ->addSelect(['stock' => Inventory::query()->selectRaw('COALESCE(SUM(quantity), 0)')
                     ->whereColumn('product_id', 'products.id')])
+                ->addSelect(['expired' => StockBatch::query()->expired()->selectRaw('COALESCE(SUM(stock_batches.quantity), 0)')
+                    ->join('inventories', 'inventories.id', '=', 'stock_batches.inventory_id')
+                    ->whereColumn('inventories.product_id', 'products.id')])
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
                 ->when($request->filled('category'), fn ($q) => $q->where('category_id', (int) $request->query('category')))
                 ->when($request->query('sort') === 'sale', fn ($q) => $q->whereColumn('compare_at_price', '>', 'selling_price'))
@@ -59,7 +63,7 @@ class StorefrontController
                 ->through(fn ($p) => [
                     'id' => $p->id, 'name' => $p->name, 'description' => $p->description,
                     'price' => $p->selling_price,
-                    'compare_at_price' => (float) $p->compare_at_price > (float) $p->selling_price ? $p->compare_at_price : null, 'category_id' => $p->category_id, 'image_url' => $p->image_url, 'in_stock' => (int) $p->stock > 0,
+                    'compare_at_price' => (float) $p->compare_at_price > (float) $p->selling_price ? $p->compare_at_price : null, 'category_id' => $p->category_id, 'image_url' => $p->image_url, 'in_stock' => (int) $p->stock > (int) $p->expired,
                 ]);
         } finally {
             Tenant::forget();

@@ -535,6 +535,15 @@
                                     },
                                     "note": {
                                         "type": "string"
+                                    },
+                                    "supplier_id": {
+                                        "type": "integer"
+                                    },
+                                    "batch_number": {
+                                        "type": "string"
+                                    },
+                                    "expiry_date": {
+                                        "type": "string"
                                     }
                                 },
                                 "required": [
@@ -3191,6 +3200,83 @@
                         }
                     }
                 ]
+            }
+        },
+        "/inventory/batches": {
+            "get": {
+                "summary": "List stock batches, first to expire first",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "expiring",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Only batches expired or due within this many days"
+                    }
+                ]
+            }
+        },
+        "/inventory/batches/{id}/write-off": {
+            "post": {
+                "summary": "Write off what is left of a batch",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "409": {
+                        "description": "Batch is empty"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "note"
+                                ]
+                            }
+                        }
+                    }
+                }
             }
         }
     }

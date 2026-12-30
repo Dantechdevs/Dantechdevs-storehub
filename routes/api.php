@@ -115,6 +115,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('inventory', 'index');
                 Route::post('inventory/receive', 'receive');
                 Route::post('inventory/adjust', 'adjust');
+                Route::get('inventory/batches', 'batches');
+                Route::post('inventory/batches/{id}/write-off', 'writeOff');
                 Route::put('inventory/{id}/reorder-level', 'reorderLevel');
                 Route::get('inventory/{id}/movements', 'movements');
             });

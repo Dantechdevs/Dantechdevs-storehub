@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Inventory;
 use App\Models\Location;
 use App\Models\Product;
+use App\Models\StockBatch;
 use App\Support\StoreContext;
 use Illuminate\Http\Request;
 
@@ -73,6 +74,7 @@ class StorefrontCartController
         $stock = $location
             ? Inventory::where('location_id', $location->id)->whereIn('product_id', $ids)->pluck('quantity', 'product_id')
             : collect();
+        $expired = $location ? StockBatch::expiredUnits($ids, $location->id) : collect();
 
         $cents = 0;
         $lines = [];
@@ -86,7 +88,7 @@ class StorefrontCartController
             $lines[] = [
                 'product_id' => $product->id, 'name' => $product->name, 'unit_price' => $product->selling_price,
                 'quantity' => $item->quantity, 'line_total' => number_format($line / 100, 2, '.', ''),
-                'in_stock' => (int) ($stock[$item->product_id] ?? 0) >= $item->quantity,
+                'in_stock' => (int) ($stock[$item->product_id] ?? 0) - (int) ($expired[$item->product_id] ?? 0) >= $item->quantity,
             ];
         }
 
