@@ -19,7 +19,7 @@
 .sa .low{display:grid;grid-template-columns:1.6fr 1.5fr .9fr;gap:16px}
 .sa table{width:100%;text-align:left}.sa td,.sa th{padding:7px 6px;border-bottom:1px solid var(--sa-line)}
 .sa .tag{font-size:11px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--sa-orange) 18%,white)}
-.sa .active{color:#15803d}.sa .suspended{color:var(--sa-red)}
+.sa .active{color:#15803d}.sa .suspended,.sa .rejected{color:var(--sa-red)}
 .sa .ai{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;border-radius:14px;padding:20px;background:linear-gradient(160deg,var(--sa-navy),var(--sa-violet))}
 .sa .ai button{background:#fff;color:var(--sa-navy);border-radius:8px;padding:8px 24px;font-weight:600}
 @media(max-width:1200px){.sa .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sa .mid,.sa .low{grid-template-columns:minmax(0,1fr)}}

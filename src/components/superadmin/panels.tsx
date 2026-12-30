@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type DependencyList, type FormEvent }
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { describeApiError, superAdminService, type PlatformOverview } from "@/lib/api";
+import { api } from "@/lib/api/client";
 import { platformService, type BusinessProfile, type Plan } from "@/lib/api/services/superadmin-platform";
 
 const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
@@ -98,6 +99,25 @@ export function Businesses({ query = "" }: { query?: string }) {
 
   const types = useLoad(() => platformService.industries(), []);
 
+  const [rejecting, setRejecting] = useState<{ id: number; name: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const [sending, setSending] = useState(false);
+
+  async function reject() {
+    if (!rejecting) return;
+    setSending(true);
+    try {
+      await api.post(`superadmin/businesses/${rejecting.id}/reject`, { reason: reason.trim() });
+      if (profile?.id === rejecting.id) await open(rejecting.id);
+      setRejecting(null);
+      await reload();
+    } catch (e) {
+      setError(describeApiError(e));
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function change(work: Promise<unknown>, id: number) {
     try {
       await work;
@@ -128,9 +148,21 @@ export function Businesses({ query = "" }: { query?: string }) {
         <input className="search" aria-label="Search businesses" placeholder="Search by business name" value={search}
           onChange={(e) => (setSearch(e.target.value), setPage(1))} />
         <select className={field} aria-label="Status" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))}>
-          <option value="">All statuses</option><option value="pending">Awaiting approval</option><option value="active">Active</option><option value="suspended">Suspended</option>
+          <option value="">All statuses</option><option value="pending">Awaiting approval</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option>
         </select>
       </div>
+      {rejecting ? (
+        <section className="card">
+          <h2>Reject {rejecting.name}</h2>
+          <label className="block">Reason (the owner receives this by email)
+            <textarea className={`${field} mt-1 block w-full`} rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <div className="mt-2 flex gap-2">
+            <button className={button} disabled={sending || reason.trim().length < 5} onClick={() => void reject()}>{sending ? "Sending…" : "Reject and email"}</button>
+            <button className={button} disabled={sending} onClick={() => setRejecting(null)}>Cancel</button>
+          </div>
+        </section>
+      ) : null}
       {profile ? (
         <section className="card">
           <div className="row"><h2>{profile.name}</h2><button className={button} onClick={() => setProfile(null)}>Close</button></div>
@@ -171,8 +203,11 @@ export function Businesses({ query = "" }: { query?: string }) {
                   <td className="flex gap-2">
                     <button className={button} onClick={() => void open(b.id)}>View</button>
                     <button className={button} onClick={() => void toggle(b.id, b.name, b.status)}>
-                      {b.status === "active" ? "Suspend" : b.status === "pending" ? "Approve" : "Reactivate"}
+                      {b.status === "active" ? "Suspend" : b.status === "pending" || String(b.status) === "rejected" ? "Approve" : "Reactivate"}
                     </button>
+                    {b.status === "pending" ? (
+                      <button className={`${button} suspended`} onClick={() => (setRejecting({ id: b.id, name: b.name }), setReason(""), setError(""))}>Reject</button>
+                    ) : null}
                   </td>
                 </tr>
               ))}
