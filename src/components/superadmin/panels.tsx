@@ -89,9 +89,9 @@ export function Overview() {
   );
 }
 
-export function Businesses() {
+export function Businesses({ query = "" }: { query?: string }) {
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(query);
   const [status, setStatus] = useState("");
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const { data, error, setError, reload } = useLoad(() => platformService.businesses(page, search, status), [page, search, status]);
@@ -165,7 +165,11 @@ export function Plans() {
     const form = new FormData(event.currentTarget);
     setSaved("");
     try {
-      await platformService.updatePlan(plan.id, { name: String(form.get("name")), price: String(form.get("price")) });
+      await platformService.updatePlan(plan.id, {
+        name: String(form.get("name")), price: String(form.get("price")),
+        ai_monthly_limit: Number(form.get("ai")),
+        features: String(form.get("features")).split("\n").map((f) => f.trim()).filter(Boolean),
+      });
       await reload();
       setSaved(`${plan.code} plan saved.`);
     } catch (e) {
@@ -174,19 +178,30 @@ export function Plans() {
   }
 
   return (
-    <section className="card">
-      <p className="muted">Prices are per month. A new price applies to invoices raised from now on.</p>
+    <>
+      <p className="muted">Prices are per month and apply to new invoices. Features are what businesses see; only the AI limit is enforced.</p>
       <State error={error} loading={!data && !error} />
       {saved ? <p role="status" className="active">{saved}</p> : null}
-      {data?.data.map((p) => (
-        <form key={p.id} className="row" style={{ padding: "10px 0" }} onSubmit={(e) => void save(e, p)}>
-          <strong>{p.code}</strong>
-          <label>Name <input className={field} name="name" defaultValue={p.name} required /></label>
-          <label>Price ({p.currency_code}) <input className={field} name="price" type="number" min="0" step="0.01" defaultValue={p.price} required /></label>
-          <button className={button}>Save</button>
-        </form>
-      ))}
-    </section>
+      <div className="cards">
+        {data?.data.map((p) => (
+          <form key={p.id} className="card flex flex-col gap-3" onSubmit={(e) => void save(e, p)}>
+            <h2>{p.name}</h2>
+            <p className="text-3xl font-bold">{ksh(p.price)}<span className="muted text-sm"> / month</span></p>
+            <ul>{(p.features ?? []).map((f) => <li key={f}>✓ {f}</li>)}<li>✓ {p.ai_monthly_limit} AI requests a month</li></ul>
+            <details>
+              <summary>Edit plan</summary>
+              <div className="mt-2 grid gap-2">
+                <label>Name <input className={`${field} w-full`} name="name" defaultValue={p.name} required /></label>
+                <label>Price (KES) <input className={`${field} w-full`} name="price" type="number" min="0" step="0.01" defaultValue={p.price} required /></label>
+                <label>AI requests a month <input className={`${field} w-full`} name="ai" type="number" min="0" defaultValue={p.ai_monthly_limit} required /></label>
+                <label>Features, one per line <textarea className={`${field} w-full`} name="features" rows={5} defaultValue={(p.features ?? []).join("\n")} /></label>
+                <button className={button}>Save changes</button>
+              </div>
+            </details>
+          </form>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -228,6 +243,71 @@ export function AuditLogs() {
         </table>
       ) : null}
       {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
+    </section>
+  );
+}
+
+function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+  return (
+    <table>
+      <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
+
+export function Industries() {
+  const { data, error } = useLoad(() => platformService.industries(), []);
+  return (
+    <>
+      <State error={error} loading={!data && !error} />
+      <div className="cards">
+        {data?.data.map((t) => (
+          <section key={t.key} className="card">
+            <h2>{t.hub ?? t.label}</h2>
+            <p className="muted">{t.label}</p>
+            <p className="text-3xl font-bold">{t.businesses}<span className="muted text-sm"> businesses</span></p>
+            <p className="muted">{t.categories.join(" · ")}</p>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function Users() {
+  const [page, setPage] = useState(1);
+  const { data, error } = useLoad(() => platformService.users(page), [page]);
+  return (
+    <section className="card">
+      <State error={error} loading={!data && !error} />
+      {data ? <Table head={["Name", "Email", "Type", "Businesses", "Joined"]}
+        rows={data.data.map((u) => [u.name, u.email, u.is_super_admin ? "Super Admin" : "User", u.businesses, date(u.created_at)])} /> : null}
+      {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
+    </section>
+  );
+}
+
+export function Transactions() {
+  const [page, setPage] = useState(1);
+  const { data, error } = useLoad(() => platformService.transactions(page), [page]);
+  return (
+    <section className="card">
+      <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
+      {data?.data.length ? <Table head={["Date", "Business", "Phone", "Amount", "Status", "Receipt"]}
+        rows={data.data.map((t) => [date(t.created_at), t.business, t.phone, ksh(t.amount), t.status, t.receipt ?? "—"])} /> : null}
+      {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
+    </section>
+  );
+}
+
+export function Settings() {
+  const { data, error } = useLoad(() => platformService.settings(), []);
+  return (
+    <section className="card">
+      <State error={error} loading={!data && !error} />
+      <p className="muted">These are set in the server configuration and are read-only here.</p>
+      {data ? <Table head={["Setting", "Value"]} rows={Object.entries(data.data)} /> : null}
     </section>
   );
 }

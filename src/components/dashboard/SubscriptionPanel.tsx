@@ -181,6 +181,10 @@ export function SubscriptionPanel() {
                     <span className="text-2xl font-bold">{money(p.price, p.currency_code)}</span>
                     <span className="muted text-sm"> / period</span>
                   </p>
+                  <ul className="mb-4 space-y-1 text-sm">
+                    {(p.features ?? []).map((f) => <li key={f}>✓ {f}</li>)}
+                    {p.ai_monthly_limit !== undefined ? <li>✓ {p.ai_monthly_limit} AI requests a month</li> : null}
+                  </ul>
                   {current ? (
                     <Button type="button" variant="outline" className="mt-auto" disabled>Your plan</Button>
                   ) : isOwner ? (

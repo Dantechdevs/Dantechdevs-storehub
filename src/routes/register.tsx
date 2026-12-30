@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { AuthShell } from "@/components/site/AuthShell";
 import { FormNotice } from "@/components/site/FormNotice";
@@ -40,13 +40,20 @@ function RegisterPage() {
     password_confirmation: "",
   });
   const [mismatch, setMismatch] = useState(false);
+  const [types, setTypes] = useState<{ key: string; label: string }[]>([]);
+  const [type, setType] = useState("");
+  const [typesFailed, setTypesFailed] = useState(false);
+
+  useEffect(() => {
+    authService.businessTypes().then((r) => setTypes(r.data)).catch(() => setTypesFailed(true));
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const differs = form.password !== form.password_confirmation;
     setMismatch(differs);
     if (differs) return;
-    const session = await submit(() => authService.register(form), "Your account has been created.");
+    const session = await submit(() => authService.register({ ...form, business_type: type }), "Your account has been created.");
     if (session) await navigate({ to: "/dashboard" });
   }
 
@@ -86,6 +93,16 @@ function RegisterPage() {
             </div>
           );
         })}
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="business_type">Business type</Label>
+          <select id="business_type" required value={type} onChange={(e) => setType(e.target.value)}
+            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <option value="" disabled>Choose your type of business</option>
+            {types.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+          </select>
+          {typesFailed ? <p className="text-xs text-destructive">The list could not be loaded. Check the server is running, then refresh.</p> : null}
+          {fieldErrors["business_type"]?.[0] ? <p className="text-xs text-destructive">{fieldErrors["business_type"][0]}</p> : null}
+        </div>
         <p className="text-xs text-muted-foreground sm:col-span-2">
           By creating an account you agree to our{" "}
           <Link to="/terms" className="text-primary hover:underline">

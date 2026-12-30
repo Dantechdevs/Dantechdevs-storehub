@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { AuthShell } from "@/components/site/AuthShell";
 import { FormNotice } from "@/components/site/FormNotice";
@@ -20,6 +21,7 @@ function LoginPage() {
   const { state, submit, isSubmitting } = useApiSubmit();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -49,7 +51,10 @@ function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="relative">
+            <Mail aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="email" type="email" autoComplete="email" required className="pl-10" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -58,7 +63,14 @@ function LoginPage() {
               Forgot password?
             </Link>
           </div>
-          <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div className="relative">
+            <Lock aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="password" type={show ? "text" : "password"} autoComplete="current-password" required className="px-10" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary" onClick={() => setShow(!show)}>
+              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
         <FormNotice state={state} />
         <Button type="submit" variant="gradient" size="xl" className="w-full" disabled={isSubmitting}>

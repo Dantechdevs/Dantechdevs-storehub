@@ -24,3 +24,12 @@
 .sa .ai button{background:#fff;color:var(--sa-navy);border-radius:8px;padding:8px 24px;font-weight:600}
 @media(max-width:1200px){.sa .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sa .mid,.sa .low{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.sa{grid-template-columns:minmax(0,1fr)}.sa aside{display:none}.sa .stats{grid-template-columns:minmax(0,1fr)}}
+
+/* Super Admin shell only: the business dashboard also uses .sa, so these are scoped to .admin. */
+.sa.admin aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:linear-gradient(180deg,var(--sa-navy),#1b1145)}
+.sa.admin.slim{grid-template-columns:72px minmax(0,1fr)}.sa.admin.slim .nav span,.sa.admin.slim aside h4{display:none}
+.sa.admin .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 24px;background:var(--sa-card);border-bottom:1px solid var(--sa-line)}
+.sa.admin .avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--sa-violet);color:#fff;font-weight:700;flex:none}
+.sa.admin .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.sa.admin .stat,.sa.admin .cards>.card{box-shadow:0 6px 20px rgb(17 26 68/.06)}
+@media(max-width:760px){.sa.admin,.sa.admin.slim{grid-template-columns:minmax(0,1fr)}.sa.admin.open aside{display:flex;position:fixed;inset:0 25% 0 0;z-index:30;height:100%}.sa.admin .topbar{padding:10px 12px}}

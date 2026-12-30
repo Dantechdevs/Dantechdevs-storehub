@@ -12,6 +12,7 @@ export interface RegisterInput {
   business_name: string;
   email: string;
   phone: string;
+  business_type: string;
   password: string;
   password_confirmation: string;
 }
@@ -23,6 +24,7 @@ function start(token: string, business: Business | undefined, role: string | nul
 }
 
 export const authService = {
+  businessTypes: () => api.get<{ data: { key: string; label: string }[] }>("auth/business-types"),
   async login(input: LoginInput) {
     const { data } = await api.post<{
       data: AuthSession & {

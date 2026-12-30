@@ -96,6 +96,8 @@ export interface SubscriptionPlan {
   name: string;
   price: string;
   currency_code: string;
+  features?: string[] | null;
+  ai_monthly_limit?: number;
 }
 
 export interface Subscription {

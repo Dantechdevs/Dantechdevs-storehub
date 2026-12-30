@@ -18,7 +18,7 @@ export interface BusinessProfile {
 export interface PlatformPayment {
   id: number; business: string; amount: string; status: string; receipt: string | null; created_at: string;
 }
-export interface Plan { id: number; code: string; name: string; price: string; currency_code: string }
+export interface Plan { id: number; code: string; name: string; price: string; currency_code: string; ai_monthly_limit: number; features: string[] | null }
 export interface AuditEntry {
   id: number; action: string; business_id: number | null; created_at: string;
   user: { name: string } | null;
@@ -33,7 +33,11 @@ export const platformService = {
   business: (id: number) => api.get<{ data: BusinessProfile }>(`superadmin/businesses/${id}`),
   payments: (page: number) => getList<PlatformPayment>("superadmin/payments", { page }),
   plans: () => api.get<{ data: Plan[] }>("superadmin/plans"),
-  updatePlan: (id: number, body: { name: string; price: string }) =>
+  updatePlan: (id: number, body: { name: string; price: string; ai_monthly_limit: number; features: string[] }) =>
     api.put<{ data: Plan }>(`superadmin/plans/${id}`, body),
+  industries: () => api.get<{ data: { key: string; label: string; categories: string[]; hub: string | null; businesses: number }[] }>("superadmin/industries"),
+  users: (page: number) => getList<{ id: number; name: string; email: string; is_super_admin: number; businesses: number; created_at: string }>("superadmin/users", { page }),
+  transactions: (page: number) => getList<PlatformPayment & { phone: string }>("superadmin/transactions", { page }),
+  settings: () => api.get<{ data: Record<string, string | number> }>("superadmin/settings"),
   auditLogs: (page: number) => getList<AuditEntry>("superadmin/audit-logs", { page }),
 };
