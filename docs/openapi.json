@@ -3278,6 +3278,58 @@
                     }
                 }
             }
+        },
+        "/products/{id}/variants": {
+            "post": {
+                "summary": "Add size and colour combinations to a product",
+                "responses": {
+                    "201": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sizes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "colours": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

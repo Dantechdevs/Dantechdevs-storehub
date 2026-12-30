@@ -36,7 +36,7 @@ class InventoryController
         Permissions::authorize($request, 'stock.view');
 
         return Inventory::when($request->boolean('low_stock'),
-            fn ($q) => $q->whereColumn('quantity', '<=', 'reorder_level'))->orderBy('id')->paginate(20);
+            fn ($q) => $q->whereColumn('quantity', '<=', 'reorder_level'))->orderBy('id')->paginate(min(100, max(1, $request->integer('per_page', 20))));
     }
 
     public function receive(Request $request, StockService $stock)

@@ -3,6 +3,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Support\Permissions;
 use App\Models\Product;
+use App\Services\VariantService;
+use Illuminate\Support\Facades\DB;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +14,7 @@ class ProductController
 {
     public function index(Request $request)
     {
-        $page = Product::latest('id')->paginate(20);
+        $page = Product::latest('id')->paginate(min(100, max(1, $request->integer('per_page', 20))));
         if (! Permissions::allows($request, 'costs.view')) {
             $page->getCollection()->each->makeHidden('cost_price');
         }
@@ -38,13 +40,46 @@ class ProductController
         return response()->json(['data' => $product->refresh()], 201);
     }
 
-    public function update(Request $request, int $id)
+    public function update(Request $request, int $id, VariantService $variants)
     {
         $this->authorizeWrite($request);
         $product = Product::findOrFail($id);
-        $product->update($this->validated($request, $product));
+        $data = $this->validated($request, $product);
+        $inFamily = $product->base_name !== null;
+        $rename = $inFamily && isset($data['name']) && $data['name'] !== $product->name ? $data['name'] : null;
+        if ($inFamily) {
+            unset($data['name']);
+        }
 
-        return ['data' => $product];
+        DB::transaction(function () use ($request, $product, $data, $rename, $variants) {
+            $product->update($data);
+            if ($rename !== null) {
+                $variants->rename($product, $rename);
+            }
+            if ($product->base_name !== null && $request->boolean('apply_price_to_all')) {
+                foreach ($variants->family(Product::findOrFail($product->variant_of ?? $product->id)) as $member) {
+                    $member->update($product->only(['selling_price', 'compare_at_price', 'cost_price']));
+                }
+            }
+        });
+
+        return ['data' => $product->refresh()];
+    }
+
+    public function storeVariants(Request $request, int $id, VariantService $variants)
+    {
+        $this->authorizeWrite($request);
+        $data = $request->validate([
+            'sizes' => 'required_without:colours|array|max:20',
+            'sizes.*' => 'required|string|max:30|distinct:ignore_case',
+            'colours' => 'required_without:sizes|array|max:20',
+            'colours.*' => 'required|string|max:30|distinct:ignore_case',
+        ]);
+        $sizes = $data['sizes'] ?? [];
+        $colours = $data['colours'] ?? [];
+        abort_if(max(1, count($sizes)) * max(1, count($colours)) > 60, 422, 'Add up to 60 combinations at a time.');
+
+        return response()->json(['data' => ['added' => $variants->add(Product::findOrFail($id), $sizes, $colours)]], 201);
     }
 
     public function destroy(Request $request, int $id)

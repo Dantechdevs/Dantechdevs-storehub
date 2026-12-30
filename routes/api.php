@@ -76,6 +76,7 @@ Route::prefix('v1')->group(function () {
             Route::post('products/images/import', [\App\Http\Controllers\Api\ProductImageBulkController::class, 'import'])->middleware('throttle:10,1,photo-import');
             Route::get('products/images/export', [\App\Http\Controllers\Api\ProductImageBulkController::class, 'export'])->middleware('throttle:5,1,photo-export');
             Route::apiResource('products', ProductController::class)->parameters(['products' => 'id']);
+            Route::post('products/{id}/variants', [ProductController::class, 'storeVariants']);
             Route::post('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'store']);
             Route::delete('products/{id}/image', [\App\Http\Controllers\Api\ProductImageController::class, 'destroy']);
 

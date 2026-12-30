@@ -43,14 +43,15 @@ class StorefrontController
 
         Tenant::set($business->id);
         try {
-            return Product::query()
-                ->addSelect(['id', 'name', 'description', 'selling_price', 'category_id', 'image_url', 'compare_at_price'])
-                ->addSelect(['stock' => Inventory::query()->selectRaw('COALESCE(SUM(quantity), 0)')
-                    ->whereColumn('product_id', 'products.id')])
-                ->addSelect(['expired' => StockBatch::query()->expired()->selectRaw('COALESCE(SUM(stock_batches.quantity), 0)')
-                    ->join('inventories', 'inventories.id', '=', 'stock_batches.inventory_id')
-                    ->whereColumn('inventories.product_id', 'products.id')])
-                ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            $page = Product::query()
+                // One card per product: its other sizes and colours travel inside it.
+                ->whereNull('variant_of')
+                ->select(['id', 'name', 'base_name', 'size', 'colour', 'description', 'selling_price', 'category_id', 'image_url', 'compare_at_price'])
+                ->when($search !== '', function ($q) use ($search) {
+                    $like = '%'.addcslashes($search, '%_\\').'%';
+                    $q->where(fn ($w) => $w->where('name', 'like', $like)
+                        ->orWhereIn('id', Product::query()->select('variant_of')->whereNotNull('variant_of')->where('name', 'like', $like)));
+                })
                 ->when($request->filled('category'), fn ($q) => $q->where('category_id', (int) $request->query('category')))
                 ->when($request->query('sort') === 'sale', fn ($q) => $q->whereColumn('compare_at_price', '>', 'selling_price'))
                 ->when(true, fn ($q) => match ((string) $request->query('sort')) {
@@ -59,12 +60,31 @@ class StorefrontController
                     'newest' => $q->orderByDesc('id'),
                     default => $q->orderBy('name'),
                 })
-                ->paginate(12)
-                ->through(fn ($p) => [
-                    'id' => $p->id, 'name' => $p->name, 'description' => $p->description,
-                    'price' => $p->selling_price,
-                    'compare_at_price' => (float) $p->compare_at_price > (float) $p->selling_price ? $p->compare_at_price : null, 'category_id' => $p->category_id, 'image_url' => $p->image_url, 'in_stock' => (int) $p->stock > (int) $p->expired,
-                ]);
+                ->paginate(12);
+
+            $variants = Product::whereIn('variant_of', $page->pluck('id'))->orderBy('id')->get()->groupBy('variant_of');
+            $ids = $page->pluck('id')->merge($variants->flatten()->pluck('id'));
+            $stock = Inventory::whereIn('product_id', $ids)->groupBy('product_id')
+                ->selectRaw('product_id, SUM(quantity) AS units')->pluck('units', 'product_id');
+            $expired = StockBatch::expiredUnits($ids);
+            $item = fn (Product $p) => [
+                'id' => $p->id, 'price' => $p->selling_price,
+                'compare_at_price' => (float) $p->compare_at_price > (float) $p->selling_price ? $p->compare_at_price : null,
+                'image_url' => $p->image_url, 'in_stock' => (int) ($stock[$p->id] ?? 0) > (int) ($expired[$p->id] ?? 0),
+            ];
+
+            return $page->through(function (Product $p) use ($variants, $item) {
+                $family = $p->base_name === null ? collect() : collect([$p])->merge($variants->get($p->id, []));
+                $options = $family->map(fn (Product $v) => $item($v) + ['size' => $v->size, 'colour' => $v->colour]);
+
+                return [
+                    ...$item($p), 'name' => $p->base_name ?? $p->name, 'description' => $p->description,
+                    'category_id' => $p->category_id,
+                    'image_url' => $p->image_url ?? $family->firstWhere('image_url', '!=', null)?->image_url,
+                    'in_stock' => $family->isEmpty() ? $item($p)['in_stock'] : $options->contains('in_stock', true),
+                    'variants' => $options->values(),
+                ];
+            });
         } finally {
             Tenant::forget();
         }
@@ -77,7 +97,7 @@ class StorefrontController
         Tenant::set($business->id);
         try {
             return ['data' => Category::query()->select(['id', 'name'])
-                ->addSelect(['products_count' => Product::query()->selectRaw('COUNT(*)')->whereColumn('category_id', 'categories.id')])
+                ->addSelect(['products_count' => Product::query()->selectRaw('COUNT(*)')->whereColumn('category_id', 'categories.id')->whereNull('variant_of')])
                 ->orderBy('name')->get()];
         } finally {
             Tenant::forget();
