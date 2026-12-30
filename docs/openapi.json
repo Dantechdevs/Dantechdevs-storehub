@@ -3330,6 +3330,168 @@
                     }
                 }
             }
+        },
+        "/documents": {
+            "get": {
+                "summary": "List quotations or invoices",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "quotation",
+                                "invoice"
+                            ]
+                        }
+                    }
+                ]
+            },
+            "post": {
+                "summary": "Create a quotation or invoice",
+                "responses": {
+                    "201": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/documents/{id}": {
+            "get": {
+                "summary": "One document, ready to print",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/documents/{id}/invoice": {
+            "post": {
+                "summary": "Turn a quotation into an invoice",
+                "responses": {
+                    "201": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/documents/{id}/payments": {
+            "post": {
+                "summary": "Record a payment on an invoice",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/documents/{id}/cancel": {
+            "post": {
+                "summary": "Cancel a quotation or unpaid invoice",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Business-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
         }
     }
 }

@@ -110,6 +110,15 @@ Route::prefix('v1')->group(function () {
                 Route::post('orders/{id}/pay-cash', 'payCash');
             });
 
+            Route::controller(\App\Http\Controllers\Api\DocumentController::class)->group(function () {
+                Route::get('documents', 'index');
+                Route::post('documents', 'store');
+                Route::get('documents/{id}', 'show');
+                Route::post('documents/{id}/invoice', 'invoice');
+                Route::post('documents/{id}/payments', 'pay');
+                Route::post('documents/{id}/cancel', 'cancel');
+            });
+
             Route::controller(InventoryController::class)->group(function () {
                 Route::get('locations', 'locations');
                 Route::post('locations', 'storeLocation');
