@@ -63,3 +63,20 @@
 .sa .user-email{display:block;font-size:12px;font-weight:400;color:var(--sa-muted)}
 .sa .pill.boss{color:#6d28d9;background:#ede9fe}
 .sa .pill.plain{color:#475569;background:#f1f5f9}
+
+/* Subscription plans */
+.sa.admin .cards>form.card{--c:var(--sa-blue);border-top:5px solid var(--c);border-radius:18px;padding:22px;transition:transform .15s,box-shadow .15s}
+.sa.admin .cards>form.card:nth-child(3n+2){--c:var(--sa-violet)}
+.sa.admin .cards>form.card:nth-child(3n){--c:var(--sa-teal)}
+.sa.admin .cards>form.card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgb(17 26 68/.12)}
+.sa.admin .cards>form.card h2{color:var(--c);text-transform:uppercase;letter-spacing:.06em;font-size:13px;margin:0}
+.sa.admin .cards>form.card li{padding:8px 0;border-bottom:1px solid var(--sa-line)}
+.sa.admin .cards>form.card details{margin-top:auto}
+.sa.admin .cards>form.card summary{list-style:none;cursor:pointer;text-align:center;font-weight:600;padding:10px;border-radius:10px;color:var(--c);background:color-mix(in srgb,var(--c) 10%,white)}
+.sa.admin .cards>form.card summary::-webkit-details-marker{display:none}
+.sa.admin .cards>form.card details button{color:#fff;background:var(--c);border-color:var(--c)}
+
+/* Tables */
+.sa.admin table th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--sa-muted)}
+.sa.admin table td{padding:11px 6px}
+.sa.admin table tbody tr:hover{background:var(--sa-bg)}
