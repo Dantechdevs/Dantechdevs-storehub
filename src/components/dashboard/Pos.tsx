@@ -6,6 +6,8 @@ import { customerService, describeApiError, inventoryService, orderService, prod
 import { getAll } from "@/lib/api/client";
 import { restaurantService, type RestaurantTable } from "@/lib/api/services/restaurant";
 
+import { serialService, type Unit } from "@/lib/api/services/serials";
+
 type Pay = "cash" | "mpesa";
 const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
 const box = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
@@ -28,6 +30,8 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ order: Order; change: number; waiting: boolean } | null>(null);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [picked, setPicked] = useState<Record<string, number>>({});
   const key = useRef(crypto.randomUUID());
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [table, setTable] = useState("");
@@ -36,6 +40,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
 
   useEffect(() => {
     getAll<Product>("products").then(setProducts).catch((e) => setError(describeApiError(e)));
+    serialService.available().then((r) => setUnits(r.data)).catch((e) => setError(describeApiError(e)));
     customerService.list().then((r) => setCustomers(r.data)).catch(() => {});
     if (restaurant) restaurantService.tables().then(setTables).catch(() => {});
     inventoryService.locations().then(async (l) => {
@@ -53,7 +58,10 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
   const subtotal = lines.reduce((t, l) => t + Number(l.p.selling_price) * l.n, 0);
   const total = Math.max(0, subtotal - (discount?.amount ?? 0));
   const change = Number(tendered) - total;
-  const canPay = lines.length > 0 && !busy && (pay === "mpesa" ? /^(\+?254|0)[17][0-9]{8}$/.test(phone) : Number(tendered) >= total);
+  const unitsOf = (id: string | number) => units.filter((u) => String(u.product_id) === String(id));
+  const serialsFor = (id: string | number, n: number) => Array.from({ length: n }, (_, i) => picked[`${id}:${i}`]).filter((v): v is number => !!v);
+  const serialsReady = lines.every((l) => unitsOf(l.p.id).length === 0 || new Set(serialsFor(l.p.id, l.n)).size === l.n);
+  const canPay = serialsReady && lines.length > 0 && !busy && (pay === "mpesa" ? /^(\+?254|0)[17][0-9]{8}$/.test(phone) : Number(tendered) >= total);
 
   function setQty(p: Product, n: number) {
     const max = stock[String(p.id)] ?? 0;
@@ -76,7 +84,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
     setBusy(true);
     setError("");
     try {
-      const body = { location_id: location, items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n })), ...(customer ? { customer_id: Number(customer) } : {}), ...(table ? { table_id: Number(table), ...(note.trim() ? { kitchen_note: note.trim() } : {}) } : {}), ...(discount ? { coupon_code: discount.code } : {}) };
+      const body = { location_id: location, items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n, serial_ids: serialsFor(l.p.id, l.n) })), ...(customer ? { customer_id: Number(customer) } : {}), ...(table ? { table_id: Number(table), ...(note.trim() ? { kitchen_note: note.trim() } : {}) } : {}), ...(discount ? { coupon_code: discount.code } : {}) };
       const created = (await orderService.create(body as never, key.current)).data;
       if (pay === "cash") {
         await api.post(`orders/${created.id}/pay-cash`);
@@ -111,6 +119,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
   function reset() {
     key.current = crypto.randomUUID();
     setSent(null); setTable(""); setNote("");
+    setPicked({}); serialService.available().then((r) => setUnits(r.data)).catch(() => {});
     setCart({}); setCustomer(""); setCode(""); setDiscount(null); setTendered(""); setPhone(""); setDone(null); setError("");
     onDone();
   }
@@ -173,13 +182,21 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
         <h2>Current sale</h2>
         {lines.length === 0 ? <p className="muted">Tap products to add them.</p> : null}
         {lines.map(({ p, n }) => (
-          <div key={p.id} className="row">
+          <div key={p.id} className="space-y-1">
+          <div className="row">
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             <span className="flex items-center gap-1">
               <button className={soft} aria-label={`One less ${p.name}`} onClick={() => setQty(p, n - 1)}>−</button>{n}
               <button className={soft} aria-label={`One more ${p.name}`} disabled={n >= (stock[String(p.id)] ?? 0)} onClick={() => setQty(p, n + 1)}>+</button>
             </span>
             <strong className="w-24 text-right">{ksh(Number(p.selling_price) * n)}</strong>
+          </div>
+          {unitsOf(p.id).length > 0 ? Array.from({ length: n }, (_, i) => (
+            <select key={i} className={box} aria-label={`Serial ${i + 1} for ${p.name}`} value={picked[`${p.id}:${i}`] ?? ""} onChange={(e) => setPicked((s) => ({ ...s, [`${p.id}:${i}`]: Number(e.target.value) }))}>
+              <option value="">Pick serial / IMEI</option>
+              {unitsOf(p.id).map((u) => <option key={u.id} value={u.id}>{u.serial}</option>)}
+            </select>
+          )) : null}
           </div>
         ))}
         <select className={box} aria-label="Customer" value={customer} onChange={(e) => setCustomer(e.target.value)}>

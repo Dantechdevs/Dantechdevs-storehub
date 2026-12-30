@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Armchair, BarChart3, Bot, Boxes, CalendarDays, ChefHat, Coins, CreditCard, FileText, LayoutDashboard, LogOut, Megaphone, Package, Receipt, Settings, ShoppingBag, ShoppingCart, Store, Truck, UserCog, Users } from "lucide-react";
+import { Armchair, BarChart3, Bot, Boxes, CalendarDays, ChefHat, Coins, CreditCard, FileText, LayoutDashboard, LogOut, Megaphone, Package, Receipt, Settings, ShoppingBag, ShoppingCart, ShieldCheck, Store, Truck, UserCog, Users } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -7,6 +7,7 @@ import { AiPanel } from "@/components/dashboard/AiPanel";
 import { Customers, Orders, Products, Stock } from "@/components/dashboard/Manage";
 import { Pos } from "@/components/dashboard/Pos";
 import { Kitchen, Tables } from "@/components/dashboard/Restaurant";
+import { Serials } from "@/components/dashboard/Serials";
 import { Appointments } from "@/components/dashboard/Salon";
 import { Home } from "@/components/dashboard/Home";
 import { AnnouncementBanner, SupportPanel } from "@/components/dashboard/Help";
@@ -132,7 +133,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products" | "orders" | "customers" | "inventory" | "pos" | "support" | "suppliers" | "invoices" | "tables" | "kitchen" | "appointments">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products" | "orders" | "customers" | "inventory" | "pos" | "support" | "suppliers" | "invoices" | "tables" | "kitchen" | "appointments" | "warranty">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const can = (p: string) => store?.permissions.includes(p) ?? false;
   const storeUrl = store ? `${window.location.origin}/store/${store.slug}` : "";
@@ -161,15 +162,15 @@ function DashboardPage() {
   // Each menu entry and the permission it needs ("" means everyone).
   const needs: Record<string, string> = {
     POS: "sales.manage", "My store": "", Products: "catalog.manage", Orders: "orders.view", Customers: "customers.view",
-    Inventory: "stock.view", Suppliers: "costs.view", Invoices: "orders.view", Tables: "orders.view", Kitchen: "orders.view", Appointments: "orders.view", Marketing: "marketing.manage", "AI tools": "ai.use", Reports: "reports.view",
+    Inventory: "stock.view", Suppliers: "costs.view", Invoices: "orders.view", Tables: "orders.view", Kitchen: "orders.view", Appointments: "orders.view", Warranty: "sales.manage", Marketing: "marketing.manage", "AI tools": "ai.use", Reports: "reports.view",
     Team: "team.manage", Subscription: "billing.view", Settings: "settings.manage",
   };
   const menu: [string, string?][] = [
-    ["POS"], ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Tables"], ["Kitchen"], ["Appointments"], ["Invoices"], ["Customers", "tools"], ["Inventory", "tools"], ["Suppliers"],
+    ["POS"], ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Tables"], ["Kitchen"], ["Appointments"], ["Warranty"], ["Invoices"], ["Customers", "tools"], ["Inventory", "tools"], ["Suppliers"],
     ["Marketing"], ["AI tools"], ["Reports"], ["Team"], ["Subscription"], ["Settings"], ["Support"],
   ];
   const icons: Record<string, typeof Users> = {
-    POS: ShoppingCart, "My store": Store, Products: Package, Orders: Receipt, Customers: Users, Inventory: Boxes, Suppliers: Truck, Invoices: FileText, Tables: Armchair, Kitchen: ChefHat, Appointments: CalendarDays, Marketing: Megaphone,
+    POS: ShoppingCart, "My store": Store, Products: Package, Orders: Receipt, Customers: Users, Inventory: Boxes, Suppliers: Truck, Invoices: FileText, Tables: Armchair, Kitchen: ChefHat, Appointments: CalendarDays, Warranty: ShieldCheck, Marketing: Megaphone,
     "AI tools": Bot, Reports: BarChart3, Team: UserCog, Subscription: CreditCard, Settings,
   };
   const storeCard = <MyStorePanel store={store} url={storeUrl} onSettings={can("settings.manage") ? () => setView("settings") : undefined} />;
@@ -179,12 +180,12 @@ function DashboardPage() {
         <div className="brand">Dantechdevs StoreHub</div>
         <button className={`nav ${view === "home" ? "on" : ""}`} onClick={() => setView("home")}><LayoutDashboard /> Dashboard</button>
         {menu
-          .filter(([label]) => (!needs[label] || can(needs[label])) && (!["Tables", "Kitchen"].includes(label) || store?.shop_type === "restaurant") && (label !== "Appointments" || store?.shop_type === "salon"))
+          .filter(([label]) => (!needs[label] || can(needs[label])) && (!["Tables", "Kitchen"].includes(label) || store?.shop_type === "restaurant") && (label !== "Appointments" || store?.shop_type === "salon") && (label !== "Warranty" || store?.shop_type === "electronics"))
           .map(([label, target]) => (
           <button
             key={label}
             className={`nav ${(label === "My store" && view === "store") || label.toLowerCase() === view || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
-            onClick={() => (setNotice(""), label === "My store" ? setView("store") : ["POS", "Products", "Orders", "Customers", "Inventory", "Suppliers", "Invoices", "Tables", "Kitchen", "Appointments"].includes(label) ? setView(label.toLowerCase() as typeof view) : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : label === "Support" ? setView("support") : target ? jump(target) : soon(label))}
+            onClick={() => (setNotice(""), label === "My store" ? setView("store") : ["POS", "Products", "Orders", "Customers", "Inventory", "Suppliers", "Invoices", "Tables", "Kitchen", "Appointments", "Warranty"].includes(label) ? setView(label.toLowerCase() as typeof view) : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : label === "Support" ? setView("support") : target ? jump(target) : soon(label))}
           >
             {(() => { const Icon = icons[label] ?? Package; return <Icon />; })()}
             {label}
@@ -230,6 +231,8 @@ function DashboardPage() {
           <Tables canManage={can("settings.manage")} canSell={can("sales.manage")} onChange={load} />
         ) : view === "kitchen" ? (
           <Kitchen canWork={can("sales.manage")} />
+        ) : view === "warranty" ? (
+          <Serials canManage={can("settings.manage")} />
         ) : view === "appointments" ? (
           <Appointments canManage={can("settings.manage")} canSell={can("sales.manage")} />
         ) : view === "suppliers" ? (
