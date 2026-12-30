@@ -20,6 +20,8 @@ class AuthController
             'email' => 'required|email|unique:users',
             'password' => ['required', 'confirmed', Password::min(8)],
             'business_name' => 'required|string|max:120',
+            'phone' => 'nullable|string|max:20',
+            'business_type' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(config('shop_types')))],
         ]);
 
         [$user, $business] = DB::transaction(function () use ($data) {
@@ -30,8 +32,22 @@ class AuthController
                 'country_code' => 'KE',   // Kenya-only until the countries module exists
                 'currency_code' => 'KES',
                 'trial_ends_at' => now()->addDays(14),
+                'phone' => $data['phone'] ?? null,
+                'settings' => isset($data['business_type']) ? ['shop_type' => $data['business_type']] : null,
             ]);
             $user->businesses()->attach($business, ['role' => 'owner']);
+
+            // Starter categories for the chosen type; the owner can change them later.
+            if (isset($data['business_type'])) {
+                \App\Support\Tenant::set($business->id);
+                try {
+                    foreach (config("shop_types.{$data['business_type']}.categories") as $name) {
+                        \App\Models\Category::create(['name' => $name]);
+                    }
+                } finally {
+                    \App\Support\Tenant::forget();
+                }
+            }
 
             return [$user, $business];
         });

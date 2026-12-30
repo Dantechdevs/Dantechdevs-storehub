@@ -2,10 +2,14 @@
 namespace App\Support;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** The one place that says what each business role may do. Super Admin is separate (platform level). */
 class Permissions
 {
+    /** Optional modules the Super Admin can switch off for the whole platform. */
+    public const MODULES = ['marketing.manage' => 'Marketing and coupons', 'ai.use' => 'AI tools', 'reports.view' => 'Reports'];
+
     private const MANAGER = [
         'catalog.manage', 'costs.view', 'stock.view', 'stock.manage', 'orders.view', 'sales.manage',
         'customers.view', 'reports.view', 'marketing.manage', 'ai.use', 'settings.manage', 'team.manage',
@@ -32,7 +36,7 @@ class Permissions
     /** @return list<string> An unknown role gets nothing. */
     public static function for(?string $role): array
     {
-        return self::ROLES[$role] ?? [];
+        return array_values(array_diff(self::ROLES[$role] ?? [], DB::table('disabled_modules')->pluck('key')->all()));
     }
 
     public static function allows(Request $request, string $permission): bool

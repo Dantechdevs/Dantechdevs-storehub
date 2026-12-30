@@ -47,7 +47,20 @@ Route::prefix('v1')->group(function () {
                 Route::get('businesses/{business}', 'business');
                 Route::get('payments', 'payments');
                 Route::get('plans', 'plans');
+                Route::get('industries', 'industries');
+                Route::get('users', 'users');
+                Route::get('transactions', 'transactions');
+                Route::get('settings', 'settings');
                 Route::put('plans/{plan}', 'updatePlan');
+            });
+            Route::controller(\App\Http\Controllers\Api\SuperAdminHelpController::class)->group(function () {
+                Route::get('modules', 'modules');
+                Route::put('modules/{key}', 'setModule');
+                Route::get('announcements', 'announcements');
+                Route::post('announcements', 'publish');
+                Route::delete('announcements/{id}', 'remove');
+                Route::get('tickets', 'tickets');
+                Route::put('tickets/{id}', 'reply');
             });
         });
 
@@ -63,6 +76,7 @@ Route::prefix('v1')->group(function () {
             Route::get('my-store', MyStoreController::class);
             Route::get('my-store/hub', \App\Http\Controllers\Api\IndustryHubController::class);
             require __DIR__.'/tenant_team.php';
+            require __DIR__.'/tenant_help.php';
             require __DIR__.'/tenant_marketing.php';
             require __DIR__.'/tenant_ai.php';
             require __DIR__.'/tenant_audit.php';

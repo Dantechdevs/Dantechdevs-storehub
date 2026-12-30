@@ -2902,6 +2902,164 @@
                     }
                 }
             }
+        },
+        "/superadmin/industries": {
+            "get": {
+                "summary": "Industry types (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/users": {
+            "get": {
+                "summary": "Platform users (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/transactions": {
+            "get": {
+                "summary": "Customer M-Pesa payments (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/settings": {
+            "get": {
+                "summary": "Platform settings (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/auth/business-types": {
+            "get": {
+                "summary": "Business types offered at sign-up",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/announcements": {
+            "get": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/support": {
+            "get": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/modules": {
+            "get": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/modules/{key}": {
+            "put": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/announcements": {
+            "get": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/announcements/{id}": {
+            "delete": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/tickets": {
+            "get": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/tickets/{id}": {
+            "put": {
+                "summary": "Help and modules",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         }
     }
 }

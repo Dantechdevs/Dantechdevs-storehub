@@ -1,0 +1,11 @@
+cd /c/xampp/htdocs/storehub/storehub-backend
+unzip -o "/c/Users/Dantech Developers/Downloads/storehub-subscription-pay.zip" -d .
+grep -q billing_public routes/api.php || sed -i "/auth_extra.php/a\\    require __DIR__.'/billing_public.php';" routes/api.php
+grep -q tenant_billing routes/api.php || sed -i "/tenant_audit.php/a\\            require __DIR__.'/tenant_billing.php';" routes/api.php
+php docs/add-subscription-payments-to-openapi.php
+php artisan migrate
+php artisan route:list --path=api/v1 | grep -i "subscription"
+php artisan test
+
+# Optional: check pending payments every 5 minutes (needs the scheduler running on the server)
+# echo "\\Illuminate\\Support\\Facades\\Schedule::command('storehub:reconcile-subscription-payments')->everyFiveMinutes();" >> routes/console.php

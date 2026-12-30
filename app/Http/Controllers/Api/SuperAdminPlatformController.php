@@ -80,12 +80,61 @@ class SuperAdminPlatformController
         return ['data' => SubscriptionPlan::orderBy('price')->get()];
     }
 
+    public function industries()
+    {
+        $used = Business::pluck('settings')->countBy(fn ($s) => $s['shop_type'] ?? '');
+
+        return ['data' => collect(config('shop_types'))->map(fn ($t, $key) => [
+            'key' => $key, 'label' => $t['label'], 'categories' => $t['categories'],
+            'hub' => $t['hub'] ?? null, 'businesses' => $used->get($key, 0),
+        ])->values()];
+    }
+
+    public function users()
+    {
+        return DB::table('users')->orderByDesc('id')
+            ->select('id', 'name', 'email', 'is_super_admin', 'created_at')
+            ->selectSub(DB::table('business_users')->selectRaw('count(*)')->whereColumn('user_id', 'users.id'), 'businesses')
+            ->paginate(20);
+    }
+
+    /** Shoppers' payments to businesses. Phone numbers are masked. */
+    public function transactions()
+    {
+        return DB::table('payment_transactions')
+            ->join('businesses', 'businesses.id', '=', 'payment_transactions.business_id')
+            ->orderByDesc('payment_transactions.id')
+            ->select('payment_transactions.id', 'businesses.name as business', 'payment_transactions.phone',
+                'payment_transactions.amount', 'payment_transactions.status', 'payment_transactions.receipt',
+                'payment_transactions.created_at')
+            ->paginate(20)
+            ->through(function ($row) {
+                $row->phone = '••••••'.substr($row->phone, -3);
+
+                return $row;
+            });
+    }
+
+    public function settings()
+    {
+        return ['data' => [
+            'Free trial (days)' => config('billing.trial_days'),
+            'Invoice due after (days)' => config('billing.due_days'),
+            'Grace period (days)' => config('billing.grace_days'),
+            'Default plan' => config('billing.default_plan'),
+            'Subscription M-Pesa mode' => config('mpesa.env', 'sandbox'),
+        ]];
+    }
+
     /** A new price applies to invoices raised from now on; existing invoices keep their amount. */
     public function updatePlan(Request $request, SubscriptionPlan $plan)
     {
         $data = $request->validate([
             'name' => 'required|string|max:60',
             'price' => 'required|numeric|min:0|max:999999999',
+            'ai_monthly_limit' => 'sometimes|integer|min:0|max:1000000',
+            'features' => 'sometimes|array|max:20',
+            'features.*' => 'required|string|max:100',
         ]);
 
         DB::transaction(function () use ($plan, $data) {

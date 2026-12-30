@@ -19,7 +19,7 @@ class SuperAdminPlatformTest extends TestCase
         $owner = User::factory()->create();
         $owner->businesses()->attach($business, ['role' => 'owner']);
         $plan = SubscriptionPlan::where('code', 'starter')->firstOrFail();
-        $urls = ['insights', "businesses/{$business->id}", 'payments', 'plans'];
+        $urls = ['insights', "businesses/{$business->id}", 'payments', 'plans', 'industries', 'users', 'transactions', 'settings'];
 
         Sanctum::actingAs($owner);
         foreach ($urls as $url) {
