@@ -3492,6 +3492,92 @@
                     }
                 ]
             }
+        },
+        "/tables": {
+            "get": {
+                "summary": "List restaurant tables with their open orders",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Add a table",
+                "responses": {
+                    "201": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/tables/{id}": {
+            "put": {
+                "summary": "Update a table",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            },
+            "delete": {
+                "summary": "Delete a table that has no open order",
+                "responses": {
+                    "204": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/kitchen": {
+            "get": {
+                "summary": "Orders the kitchen still has to prepare, oldest first",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/orders/{id}/kitchen": {
+            "put": {
+                "summary": "Move a kitchen order to the next step: preparing, ready or served",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
         }
     }
 }

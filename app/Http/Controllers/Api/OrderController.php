@@ -54,6 +54,8 @@ class OrderController
             'location_id' => ['required', 'integer', $owned('locations')],
             'customer_id' => ['nullable', 'integer', $owned('customers')],
             'delivery_address' => 'nullable|string|max:255',
+            'table_id' => ['nullable', 'integer', $owned('restaurant_tables')],
+            'kitchen_note' => 'nullable|string|max:200',
             'coupon_code' => 'nullable|string|max:40',
             'items' => 'required|array|min:1|max:50',
             'items.*.product_id' => ['required', 'integer', 'distinct', $owned('products')],
@@ -63,6 +65,11 @@ class OrderController
         abort_if($key === '' || strlen($key) > 64, 422, 'An Idempotency-Key header (max 64) is required.');
 
         $order = $orders->create($data, $key, $request->user()->id);
+
+        // A table means the order goes to the kitchen. A repeated key returns the first order and changes nothing.
+        if ($order->wasRecentlyCreated && ! empty($data['table_id'])) {
+            $order->update(['table_id' => $data['table_id'], 'kitchen_status' => 'new', 'kitchen_note' => $data['kitchen_note'] ?? null]);
+        }
 
         return response()->json(['data' => $this->withoutCosts($request, $order)], $order->wasRecentlyCreated ? 201 : 200);
     }

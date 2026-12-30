@@ -15,7 +15,7 @@ class MyStoreController
 
         return ['data' => [
             'name' => $business->name, 'slug' => $business->slug, 'status' => $business->status,
-            'currency_code' => $business->currency_code, 'products' => Product::count(),
+            'currency_code' => $business->currency_code, 'shop_type' => ($business->settings ?? [])['shop_type'] ?? null, 'products' => Product::count(),
             'role' => $request->attributes->get('role'),
             'permissions' => Permissions::for($request->attributes->get('role')),
         ]];
