@@ -11,7 +11,7 @@ const soft = "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm fo
 const ksh = (v: unknown) => `KSh ${Number(v).toLocaleString("en-KE")}`;
 
 /** Loads up to 5 pages of a list, and runs changes while showing errors. */
-function useRows(path: string) {
+function useRows(path: string, enabled = true) {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -25,7 +25,7 @@ function useRows(path: string) {
     setRows(all);
     setLoaded(true);
   }, [path]);
-  useEffect(() => void load().catch((e) => setError(describeApiError(e))), [load]);
+  useEffect(() => void (enabled && load().catch((e) => setError(describeApiError(e)))), [load, enabled]);
   async function act(work: () => Promise<unknown>) {
     setError("");
     try {
@@ -247,6 +247,10 @@ export function Stock({ canEdit }: { canEdit: boolean }) {
   const { rows, error, act } = useRows("inventory");
   const products = useRows("products").rows;
   const places = useRows("locations").rows;
+  const suppliers = useRows("suppliers", canEdit).rows;
+  const batches = useRows("inventory/batches");
+  const [delivery, setDelivery] = useState({ supplier_id: "", batch_number: "", expiry_date: "" });
+  const [soon, setSoon] = useState(false);
   const [q, setQ] = useState("");
   const [low, setLow] = useState(false);
   const [f, setF] = useState({ product_id: "", location_id: "", quantity: "", note: "" });
@@ -255,8 +259,23 @@ export function Stock({ canEdit }: { canEdit: boolean }) {
   const scan = (v: string) => setQ(v.includes("?q=") ? decodeURIComponent(v.split("?q=")[1]!) : v);
   async function move(kind: "receive" | "adjust") {
     const body = { product_id: Number(f.product_id), location_id: Number(f.location_id || places[0]?.["id"]), quantity: Number(f.quantity), note: f.note || null };
-    if (await act(() => api.post(`inventory/${kind}`, body))) setF({ ...f, quantity: "", note: "" });
+    const details = kind === "receive" ? {
+      supplier_id: delivery.supplier_id ? Number(delivery.supplier_id) : null,
+      batch_number: delivery.batch_number || null,
+      expiry_date: delivery.expiry_date || null,
+    } : {};
+    if (await act(() => api.post(`inventory/${kind}`, { ...body, ...details }))) {
+      setF({ ...f, quantity: "", note: "" });
+      if (kind === "receive") setDelivery({ ...delivery, batch_number: "", expiry_date: "" });
+      await batches.act(async () => {});
+    }
   }
+  async function writeOff(batch: Row) {
+    const note = window.prompt(`Remove ${batch["quantity"]} × ${batch["product"]} from stock. Reason:`, batch["days_left"] < 0 ? "Expired" : "Damaged");
+    if (note && (await batches.act(() => api.post(`inventory/batches/${batch["id"]}/write-off`, { note })))) await act(async () => {});
+  }
+  const shown = batches.rows.filter((b) => (!soon || (b["days_left"] !== null && b["days_left"] <= 30)) && has(`${b["product"]} ${b["batch_number"] ?? ""}`, q));
+  const due = (days: number | null) => days === null ? "No expiry date" : days < 0 ? "Expired" : days === 0 ? "Expires today" : `${days} day${days === 1 ? "" : "s"} left`;
   return (
     <Page title="Inventory" search={q} setSearch={scan} error={error} action={<button className={low ? main : soft} aria-pressed={low} onClick={() => setLow(!low)}>Low stock only</button>}>
       {canEdit ? <section className="card grid gap-2 sm:grid-cols-4">
@@ -267,6 +286,14 @@ export function Stock({ canEdit }: { canEdit: boolean }) {
         ))}
         <input className={box} type="number" aria-label="Quantity" placeholder="Quantity" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
         <input className={box} aria-label="Note" placeholder="Note (needed to adjust)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <p className="muted sm:col-span-4">Delivery details (optional, used when receiving)</p>
+        <select className={box} aria-label="Supplier" value={delivery.supplier_id} onChange={(e) => setDelivery({ ...delivery, supplier_id: e.target.value })}>
+          <option value="">Supplier</option>{suppliers.map((x) => <option key={x["id"]} value={x["id"]}>{x["name"]}</option>)}
+        </select>
+        <input className={box} aria-label="Batch number" placeholder="Batch number" maxLength={60} value={delivery.batch_number} onChange={(e) => setDelivery({ ...delivery, batch_number: e.target.value })} />
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">Expiry date
+          <input className={box} type="date" value={delivery.expiry_date} onChange={(e) => setDelivery({ ...delivery, expiry_date: e.target.value })} />
+        </label>
         <button className={main} disabled={!f.product_id || !(Number(f.quantity) > 0)} onClick={() => void move("receive")}>Receive stock</button>
         <button className={soft} disabled={!f.product_id || !Number(f.quantity) || !f.note} onClick={() => void move("adjust")}>Adjust (+ or −)</button>
       </section> : null}
@@ -282,6 +309,21 @@ export function Stock({ canEdit }: { canEdit: boolean }) {
           </article>
         ))}
       </div>
+      <section className="card space-y-3">
+        <div className="row"><h2>Batches and expiry</h2><button className={soon ? main : soft} aria-pressed={soon} onClick={() => setSoon(!soon)}>Expired or within 30 days</button></div>
+        {batches.error ? <p role="alert" className="suspended">{batches.error}</p> : null}
+        {batches.loaded && shown.length === 0 ? <p className="muted">{soon ? "Nothing is expiring in the next 30 days." : "No batches yet. Add a batch number or expiry date when you receive stock."}</p> : null}
+        {shown.map((b) => (
+          <div key={b["id"]} className="row border-t pt-2 text-sm">
+            <span><strong>{b["product"]}</strong>
+              <span className="muted block">{[b["batch_number"] && `Batch ${b["batch_number"]}`, b["supplier"], b["location"]].filter(Boolean).join(" · ")}</span>
+            </span>
+            <span>{b["quantity"]} left</span>
+            <span className={b["days_left"] !== null && b["days_left"] <= 30 ? "suspended" : "muted"}>{b["expiry_date"] ? `${b["expiry_date"]} · ` : ""}{due(b["days_left"])}</span>
+            {canEdit ? <button className={soft} onClick={() => void writeOff(b)}>Write off</button> : null}
+          </div>
+        ))}
+      </section>
     </Page>
   );
 }
