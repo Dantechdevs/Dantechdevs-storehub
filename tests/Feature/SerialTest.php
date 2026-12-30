@@ -34,5 +34,13 @@ class SerialTest extends TestCase
         $this->getJson('/api/v1/serials/lookup?serial=IMEI1', $h)->assertOk()->assertJsonPath('data.covered', true);
         $this->postJson("/api/v1/orders/$order/cancel", [], $h)->assertOk();
         $this->getJson('/api/v1/serials', $h)->assertJsonCount(1, 'data');
+
+        // A sale saved without a serial (online store) waits until staff pick one.
+        Tenant::set($business->id);
+        app(\App\Services\OrderService::class)->create(['location_id' => $location->id, 'items' => [['product_id' => $product->id, 'quantity' => 1]]], 'online', $user->id);
+        Tenant::forget();
+        $sale = $this->getJson('/api/v1/serials/pending', $h)->assertOk()->json('data.0');
+        $this->postJson('/api/v1/serials/assign', ['type' => 'order', 'id' => $sale['id'], 'product_id' => $product->id, 'serial_ids' => [$unit]], $h)->assertOk();
+        $this->getJson('/api/v1/serials/pending', $h)->assertJsonCount(0, 'data');
     }
 }

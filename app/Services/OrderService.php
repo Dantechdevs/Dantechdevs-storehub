@@ -49,7 +49,7 @@ class OrderService
                     if (! empty($item['serial_ids'])) {
                         // Only unsold units of this product can be claimed, so two tills cannot sell the same one.
                         $claimed = ProductSerial::whereIn('id', $item['serial_ids'])->where('product_id', $product->id)
-                            ->whereNull('order_item_id')->update([
+                            ->unsold()->update([
                                 'order_item_id' => $row->id,
                                 'warranty_ends_on' => $product->warranty_months
                                     ? now()->addMonthsNoOverflow($product->warranty_months)->toDateString() : null,

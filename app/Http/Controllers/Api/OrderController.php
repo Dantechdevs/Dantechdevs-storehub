@@ -65,7 +65,7 @@ class OrderController
         ]);
         // At the till, a product with recorded units must be sold by serial.
         foreach ($data['items'] as $item) {
-            $unsold = \App\Models\ProductSerial::where('product_id', $item['product_id'])->whereNull('order_item_id')->exists();
+            $unsold = \App\Models\ProductSerial::where('product_id', $item['product_id'])->unsold()->exists();
             abort_if($unsold && count($item['serial_ids'] ?? []) !== (int) $item['quantity']
                 && ! \App\Models\Order::where('idempotency_key', (string) $request->header('Idempotency-Key'))->exists(),
                 422, 'Pick a serial or IMEI for each unit.');

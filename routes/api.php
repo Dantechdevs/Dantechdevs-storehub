@@ -93,6 +93,8 @@ Route::prefix('v1')->group(function () {
             require __DIR__.'/tenant_salon.php';
             Route::get('serials', [\App\Http\Controllers\Api\SerialController::class, 'available']);
             Route::get('serials/lookup', [\App\Http\Controllers\Api\SerialController::class, 'lookup']);
+            Route::get('serials/pending', [\App\Http\Controllers\Api\SerialController::class, 'pending']);
+            Route::post('serials/assign', [\App\Http\Controllers\Api\SerialController::class, 'assign']);
             Route::post('serials', [\App\Http\Controllers\Api\SerialController::class, 'store']);
             Route::get('reports/summary', [ReportController::class, 'summary']);
             Route::get('reports/analysis', \App\Http\Controllers\Api\ReportAnalysisController::class);

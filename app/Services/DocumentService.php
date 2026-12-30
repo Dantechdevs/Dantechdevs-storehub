@@ -102,6 +102,7 @@ class DocumentService
             }
             if ($document->type === 'invoice') {
                 $this->moveStock($document, 1, 'return', $userId);
+                \App\Models\ProductSerial::where('document_id', $document->id)->update(['document_id' => null, 'warranty_ends_on' => null]);
             }
             $document->update(['status' => 'cancelled']);
 
