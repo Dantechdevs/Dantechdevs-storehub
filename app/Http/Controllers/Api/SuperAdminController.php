@@ -60,6 +60,23 @@ class SuperAdminController
         return ['data' => $approvals->reject($business, trim($data['reason']))];
     }
 
+    public function updateBilling(Request $request)
+    {
+        $data = $request->validate([
+            'trial_days' => 'required|integer|min:0|max:90',
+            'due_days' => 'required|integer|min:1|max:60',
+            'grace_days' => 'required|integer|min:0|max:60',
+        ]);
+
+        foreach ($data as $key => $value) {
+            DB::table('platform_settings')->updateOrInsert(['key' => $key], ['value' => (int) $value]);
+            config(["billing.$key" => (int) $value]);
+        }
+        Audit::log('platform.settings', 'platform', null, $data);
+
+        return ['data' => $data];
+    }
+
     public function auditLogs(Request $request)
     {
         $request->validate(['business_id' => 'nullable|integer', 'action' => 'nullable|string|max:60']);

@@ -2418,11 +2418,11 @@
                     }
                 ],
                 "responses": {
-                    "201": {
-                        "description": "Order placed; payment pending (payment_error is set if the prompt could not start)"
-                    },
                     "200": {
                         "description": "Order was already placed"
+                    },
+                    "201": {
+                        "description": "Order placed; payment pending (payment_error is set if the prompt could not start)"
                     },
                     "403": {
                         "description": "Store not taking orders"
@@ -3120,6 +3120,19 @@
                 "responses": {
                     "200": {
                         "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/billing-settings": {
+            "post": {
+                "summary": "Change trial, invoice due and grace days (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Saved values"
+                    },
+                    "422": {
+                        "description": "A value is out of range"
                     }
                 }
             }

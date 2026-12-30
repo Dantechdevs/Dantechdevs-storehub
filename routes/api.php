@@ -42,6 +42,7 @@ Route::prefix('v1')->group(function () {
             Route::get('audit-logs', 'auditLogs');
             Route::patch('businesses/{business}/status', 'updateStatus');
             Route::post('businesses/{business}/reject', 'reject');
+            Route::post('billing-settings', 'updateBilling');
 
             Route::controller(\App\Http\Controllers\Api\SuperAdminPlatformController::class)->group(function () {
                 Route::get('insights', 'insights');
