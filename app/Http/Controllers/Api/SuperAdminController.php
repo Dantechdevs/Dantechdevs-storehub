@@ -22,7 +22,7 @@ class SuperAdminController
 
     public function businesses(Request $request)
     {
-        $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:active,suspended']);
+        $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:pending,active,suspended']);
 
         return Business::query()
             ->when($request->query('search'), fn ($q, $s) => $q->where('name', 'like', '%'.$s.'%'))

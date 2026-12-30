@@ -53,7 +53,13 @@ class SuperAdminPlatformController
         $plan = DB::table('subscriptions')->join('subscription_plans', 'subscription_plans.id', '=', 'subscriptions.plan_id')
             ->where('business_id', $business->id)->value('subscription_plans.name');
 
+        $off = DB::table('business_disabled_modules')->where('business_id', $business->id)->pluck('key')->all();
+
         return ['data' => [
+            'modules' => collect(\App\Support\Permissions::MODULES)->map(fn ($label, $key) =>
+                ['key' => $key, 'label' => $label, 'enabled' => ! in_array($key, $off)])->values(),
+            'activity' => DB::table('audit_logs')->where('business_id', $business->id)->orderByDesc('id')
+                ->limit(8)->get(['id', 'action', 'created_at']),
             'id' => $business->id, 'name' => $business->name, 'slug' => $business->slug,
             'status' => $business->status, 'email' => $business->email, 'phone' => $business->phone,
             'industry' => ($business->settings ?? [])['shop_type'] ?? null,
@@ -63,6 +69,41 @@ class SuperAdminPlatformController
             'staff' => $count('business_users'), 'products' => $count('products'), 'orders' => $count('orders'),
             'unpaid' => (float) DB::table('subscription_invoices')->where('business_id', $business->id)->whereNull('paid_at')->sum('amount'),
         ]];
+    }
+
+    public function setIndustry(Request $request, Business $business)
+    {
+        $type = $request->validate(['type' => ['required', \Illuminate\Validation\Rule::in(array_keys(config('shop_types')))]])['type'];
+
+        DB::transaction(function () use ($business, $type) {
+            $business->update(['settings' => array_merge($business->settings ?? [], ['shop_type' => $type])]);
+            // Missing starter categories are added; existing ones are never removed.
+            \App\Support\Tenant::set($business->id);
+            try {
+                foreach (config("shop_types.$type.categories") as $name) {
+                    \App\Models\Category::firstOrCreate(['name' => $name]);
+                }
+            } finally {
+                \App\Support\Tenant::forget();
+            }
+            Audit::log('business.industry', 'business', $business->id, ['type' => $type], $business->id);
+        });
+
+        return ['data' => true];
+    }
+
+    public function setModule(Request $request, Business $business, string $key)
+    {
+        abort_unless(isset(\App\Support\Permissions::MODULES[$key]), 404);
+        $on = $request->validate(['enabled' => 'required|boolean'])['enabled'];
+        $row = ['business_id' => $business->id, 'key' => $key];
+        DB::table('business_disabled_modules')->where($row)->delete();
+        if (! $on) {
+            DB::table('business_disabled_modules')->insert($row);
+        }
+        Audit::log('business.module', 'business', $business->id, ['module' => $key, 'enabled' => (bool) $on], $business->id);
+
+        return ['data' => true];
     }
 
     public function payments()

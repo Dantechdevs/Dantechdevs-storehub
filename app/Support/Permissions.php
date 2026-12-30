@@ -36,7 +36,14 @@ class Permissions
     /** @return list<string> An unknown role gets nothing. */
     public static function for(?string $role): array
     {
-        return array_values(array_diff(self::ROLES[$role] ?? [], DB::table('disabled_modules')->pluck('key')->all()));
+        $off = DB::table('disabled_modules')->pluck('key')->all();
+        // Also whatever is switched off for the business being worked in.
+        $business = \Illuminate\Support\Facades\Context::getHidden('business_id');
+        if ($business) {
+            $off = [...$off, ...DB::table('business_disabled_modules')->where('business_id', $business)->pluck('key')->all()];
+        }
+
+        return array_values(array_diff(self::ROLES[$role] ?? [], $off));
     }
 
     public static function allows(Request $request, string $permission): bool

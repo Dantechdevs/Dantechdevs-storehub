@@ -3060,6 +3060,26 @@
                     }
                 }
             }
+        },
+        "/superadmin/businesses/{business}/industry": {
+            "put": {
+                "summary": "Per-business controls (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/superadmin/businesses/{business}/modules/{key}": {
+            "put": {
+                "summary": "Per-business controls (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         }
     }
 }

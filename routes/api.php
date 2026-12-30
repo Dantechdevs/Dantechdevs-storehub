@@ -52,6 +52,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('transactions', 'transactions');
                 Route::get('settings', 'settings');
                 Route::put('plans/{plan}', 'updatePlan');
+                Route::put('businesses/{business}/industry', 'setIndustry');
+                Route::put('businesses/{business}/modules/{key}', 'setModule');
             });
             Route::controller(\App\Http\Controllers\Api\SuperAdminHelpController::class)->group(function () {
                 Route::get('modules', 'modules');

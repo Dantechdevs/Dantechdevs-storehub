@@ -35,6 +35,9 @@ class AuthController
                 'phone' => $data['phone'] ?? null,
                 'settings' => isset($data['business_type']) ? ['shop_type' => $data['business_type']] : null,
             ]);
+            if (config('storehub.require_approval')) {
+                $business->forceFill(['status' => 'pending'])->save();
+            }
             $user->businesses()->attach($business, ['role' => 'owner']);
 
             // Starter categories for the chosen type; the owner can change them later.
