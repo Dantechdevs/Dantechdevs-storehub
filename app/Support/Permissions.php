@@ -10,6 +10,8 @@ class Permissions
     /** Optional modules the Super Admin can switch off for the whole platform. */
     public const MODULES = ['marketing.manage' => 'Marketing and coupons', 'ai.use' => 'AI tools', 'reports.view' => 'Reports'];
 
+    private const CACHE = 'permissions.off.';
+
     private const MANAGER = [
         'catalog.manage', 'costs.view', 'stock.view', 'stock.manage', 'orders.view', 'sales.manage',
         'customers.view', 'reports.view', 'marketing.manage', 'ai.use', 'settings.manage', 'team.manage',
@@ -36,14 +38,37 @@ class Permissions
     /** @return list<string> An unknown role gets nothing. */
     public static function for(?string $role): array
     {
-        $off = DB::table('disabled_modules')->pluck('key')->all();
-        // Also whatever is switched off for the business being worked in.
         $business = \Illuminate\Support\Facades\Context::getHidden('business_id');
-        if ($business) {
-            $off = [...$off, ...DB::table('business_disabled_modules')->where('business_id', $business)->pluck('key')->all()];
+
+        return array_values(array_diff(self::ROLES[$role] ?? [], self::switchedOff($business)));
+    }
+
+    /** Platform-wide and per-business switches. Read once per request, because one page asks many times. */
+    private static function switchedOff(?int $business): array
+    {
+        $bag = request()->attributes;
+        $key = self::CACHE.($business ?? 'platform');
+
+        if (! $bag->has($key)) {
+            $off = DB::table('disabled_modules')->pluck('key')->all();
+            if ($business) {
+                $off = [...$off, ...DB::table('business_disabled_modules')->where('business_id', $business)->pluck('key')->all()];
+            }
+            $bag->set($key, $off);
         }
 
-        return array_values(array_diff(self::ROLES[$role] ?? [], $off));
+        return $bag->get($key);
+    }
+
+    /** Call after changing a switch, so the rest of the same request sees it. */
+    public static function flush(): void
+    {
+        $bag = request()->attributes;
+        foreach (array_keys($bag->all()) as $key) {
+            if (str_starts_with($key, self::CACHE)) {
+                $bag->remove($key);
+            }
+        }
     }
 
     public static function allows(Request $request, string $permission): bool

@@ -101,6 +101,7 @@ class SuperAdminPlatformController
         if (! $on) {
             DB::table('business_disabled_modules')->insert($row);
         }
+        \App\Support\Permissions::flush();
         Audit::log('business.module', 'business', $business->id, ['module' => $key, 'enabled' => (bool) $on], $business->id);
 
         return ['data' => true];

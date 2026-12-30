@@ -31,7 +31,7 @@ class AuthController
                 'slug' => Str::slug($data['business_name']).'-'.Str::lower(Str::random(6)),
                 'country_code' => 'KE',   // Kenya-only until the countries module exists
                 'currency_code' => 'KES',
-                'trial_ends_at' => now()->addDays(14),
+                'trial_ends_at' => now()->addDays((int) config('billing.trial_days')),
                 'phone' => $data['phone'] ?? null,
                 'settings' => isset($data['business_type']) ? ['shop_type' => $data['business_type']] : null,
             ]);

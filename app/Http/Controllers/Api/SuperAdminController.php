@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\AuditLog;
 use App\Models\Business;
+use App\Services\BusinessApprovals;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class SuperAdminController
 
     public function businesses(Request $request)
     {
-        $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:pending,active,suspended']);
+        $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:pending,active,suspended,rejected']);
 
         return Business::query()
             ->when($request->query('search'), fn ($q, $s) => $q->where('name', 'like', '%'.$s.'%'))
@@ -30,9 +31,14 @@ class SuperAdminController
             ->latest('id')->paginate(20);
     }
 
-    public function updateStatus(Request $request, Business $business)
+    public function updateStatus(Request $request, Business $business, BusinessApprovals $approvals)
     {
         $data = $request->validate(['status' => 'required|in:active,suspended']);
+
+        // Approving starts the free trial and tells the owner. Reactivating a suspended business changes neither.
+        if ($data['status'] === 'active' && in_array($business->status, ['pending', 'rejected'], true)) {
+            return ['data' => $approvals->approve($business)];
+        }
 
         // The change and its record succeed or fail together.
         DB::transaction(function () use ($business, $data) {
@@ -45,6 +51,13 @@ class SuperAdminController
         });
 
         return ['data' => $business];
+    }
+
+    public function reject(Request $request, Business $business, BusinessApprovals $approvals)
+    {
+        $data = $request->validate(['reason' => 'required|string|min:5|max:500']);
+
+        return ['data' => $approvals->reject($business, trim($data['reason']))];
     }
 
     public function auditLogs(Request $request)

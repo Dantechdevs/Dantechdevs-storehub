@@ -24,6 +24,7 @@ class SuperAdminHelpController
         if (! $on) {
             DB::table('disabled_modules')->insert(['key' => $key]);
         }
+        \App\Support\Permissions::flush();
         Audit::log('module.switch', 'module', null, ['module' => $key, 'enabled' => (bool) $on]);
 
         return $this->modules();

@@ -1151,6 +1151,49 @@
                 ]
             }
         },
+        "/superadmin/businesses/{business}/reject": {
+            "post": {
+                "summary": "Reject a business that is awaiting approval. The reason is saved and emailed to the owner (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Business with status rejected"
+                    },
+                    "422": {
+                        "description": "Reason missing or too short, or the business is not awaiting approval"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/stores/{slug}": {
             "get": {
                 "summary": "Public store details (no login)",
