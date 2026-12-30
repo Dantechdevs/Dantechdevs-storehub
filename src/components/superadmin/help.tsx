@@ -25,7 +25,7 @@ function useList<T>(get: () => Promise<{ data: T[] }>) {
   };
   const status = error ? <p role="alert" className="suspended">{error}</p>
     : rows === null ? <p className="muted">Loading…</p>
-    : rows.length === 0 ? <p className="muted">Nothing here yet.</p> : null;
+    : rows.length === 0 ? <p className="empty">Nothing here yet.</p> : null;
   return { rows: rows ?? [], act, status };
 }
 
@@ -44,10 +44,10 @@ export function Modules() {
       {status}
       <div className="cards">
         {rows.map((m) => (
-          <section key={m.key} className="card flex items-center justify-between gap-3">
+          <section key={m.key} className="card module flex items-center justify-between gap-3">
             <div><h2>{m.label}</h2><p className={m.enabled ? "active" : "suspended"}>{m.enabled ? "On" : "Off"}</p></div>
-            <button className={button} onClick={() => (!m.enabled || window.confirm(`Switch off ${m.label} for everyone?`)) && void act(() => helpService.setModule(m.key, !m.enabled))}>
-              Turn {m.enabled ? "off" : "on"}
+            <button type="button" role="switch" aria-checked={m.enabled} aria-label={m.label} className="switch" onClick={() => (!m.enabled || window.confirm(`Switch off ${m.label} for everyone?`)) && void act(() => helpService.setModule(m.key, !m.enabled))}>
+              <span />
             </button>
           </section>
         ))}

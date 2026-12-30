@@ -1,5 +1,5 @@
 import { Hammer, Shirt, ShoppingBasket, Smartphone, Sparkles, Sprout, Store, UtensilsCrossed } from "lucide-react";
-import { useCallback, useEffect, useState, type CSSProperties, type DependencyList, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type DependencyList, type ReactNode, type FormEvent } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { describeApiError, superAdminService, type PlatformOverview } from "@/lib/api";
@@ -10,6 +10,11 @@ const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
 const date = (v: string | null) => (v ? new Date(v).toLocaleDateString("en-KE") : "—");
 const field = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const button = "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium disabled:opacity-50";
+
+const badge = (status: string) => {
+  const tone = /^(paid|success|successful|completed)$/i.test(status) ? "active" : /fail|cancel/i.test(status) ? "rejected" : "";
+  return <span className={`pill ${tone}`}>{status}</span>;
+};
 
 /** Loads data, and reloads when a dependency changes. */
 function useLoad<T>(work: () => Promise<T>, deps: DependencyList) {
@@ -28,7 +33,7 @@ function useLoad<T>(work: () => Promise<T>, deps: DependencyList) {
 function State({ error, loading, empty }: { error: string; loading: boolean; empty?: boolean }) {
   if (error) return <p role="alert" className="suspended">{error}</p>;
   if (loading) return <p role="status" className="muted">Loading…</p>;
-  return empty ? <p className="muted">Nothing to show yet.</p> : null;
+  return empty ? <p className="empty">Nothing to show yet.</p> : null;
 }
 
 function Pager({ page, last, go }: { page: number; last: number; go: (p: number) => void }) {
@@ -284,7 +289,7 @@ export function Payments() {
           <thead><tr><th>Date</th><th>Business</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead>
           <tbody>
             {data.data.map((p) => (
-              <tr key={p.id}><td>{date(p.created_at)}</td><td>{p.business}</td><td>{ksh(p.amount)}</td><td>{p.status}</td><td>{p.receipt ?? "—"}</td></tr>
+              <tr key={p.id}><td>{date(p.created_at)}</td><td>{p.business}</td><td>{ksh(p.amount)}</td><td>{badge(p.status)}</td><td>{p.receipt ?? "—"}</td></tr>
             ))}
           </tbody>
         </table>
@@ -305,7 +310,7 @@ export function AuditLogs() {
           <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Business ID</th></tr></thead>
           <tbody>
             {data.data.map((a) => (
-              <tr key={a.id}><td>{new Date(a.created_at).toLocaleString("en-KE")}</td><td>{a.user?.name ?? "System"}</td><td>{a.action}</td><td>{a.business_id ?? "—"}</td></tr>
+              <tr key={a.id}><td>{new Date(a.created_at).toLocaleString("en-KE")}</td><td>{a.user?.name ?? "System"}</td><td><span className="pill plain">{a.action.replace(/[._]/g, " ")}</span></td><td>{a.business_id ?? "—"}</td></tr>
             ))}
           </tbody>
         </table>
@@ -315,7 +320,7 @@ export function AuditLogs() {
   );
 }
 
-function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     <table>
       <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
@@ -404,7 +409,7 @@ export function Transactions() {
     <section className="card">
       <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
       {data?.data.length ? <Table head={["Date", "Business", "Phone", "Amount", "Status", "Receipt"]}
-        rows={data.data.map((t) => [date(t.created_at), t.business, t.phone, ksh(t.amount), t.status, t.receipt ?? "—"])} /> : null}
+        rows={data.data.map((t) => [date(t.created_at), t.business, t.phone, ksh(t.amount), badge(t.status), t.receipt ?? "—"])} /> : null}
       {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
     </section>
   );
@@ -416,7 +421,11 @@ export function Settings() {
     <section className="card">
       <State error={error} loading={!data && !error} />
       <p className="muted">These are set in the server configuration and are read-only here.</p>
-      {data ? <Table head={["Setting", "Value"]} rows={Object.entries(data.data)} /> : null}
+      {data ? (
+        <dl className="tiles">
+          {Object.entries(data.data).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{String(value)}</dd></div>)}
+        </dl>
+      ) : null}
     </section>
   );
 }
