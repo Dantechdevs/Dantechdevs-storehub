@@ -4,6 +4,7 @@ import { useLive } from "@/components/dashboard/Restaurant";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { describeApiError } from "@/lib/api";
+import { restaurantService } from "@/lib/api/services/restaurant";
 import { salonService, type Appointment } from "@/lib/api/services/salon";
 
 const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
@@ -33,6 +34,8 @@ export function Appointments({ canManage, canSell }: { canManage: boolean; canSe
   const [booking, setBooking] = useState(NO_BOOKING);
   const [service, setService] = useState({ name: "", minutes: "60", price: "" });
   const [stylist, setStylist] = useState("");
+  // Phones typed for M-Pesa, by appointment; the booking's own phone is used until changed.
+  const [phones, setPhones] = useState<Record<number, string>>({});
   const error = problem || setup.error || day.error;
 
   async function run(work: () => Promise<unknown>) {
@@ -69,6 +72,31 @@ export function Appointments({ canManage, canSell }: { canManage: boolean; canSe
       setBooking(NO_BOOKING);
       setNotice("Appointment booked.");
     }
+  }
+
+  const phoneFor = (a: Appointment) => (phones[a.id] ?? a.customer_phone ?? "").replace(/[\s-]/g, "");
+  const validPhone = (p: string) => /^(\+?254|0)[17][0-9]{8}$/.test(p);
+
+  async function payCash(a: Appointment) {
+    if (!window.confirm(`Take ${ksh(a.price)} cash from ${a.customer_name}?`)) return;
+    if (await run(() => salonService.bill(a.id, "cash"))) setNotice("Cash payment recorded.");
+  }
+
+  async function sendPrompt(a: Appointment) {
+    await run(async () => {
+      const { order_id } = (await salonService.bill(a.id)).data;
+      await restaurantService.payMpesa(order_id, phoneFor(a));
+      setNotice("M-Pesa prompt sent. Ask the customer to enter their PIN, then tap Check M-Pesa payment.");
+    });
+  }
+
+  async function checkPayment(paymentId: number) {
+    await run(async () => {
+      const r = (await restaurantService.verifyPayment(paymentId)).data;
+      if (r.status === "success") setNotice("Paid by M-Pesa.");
+      else if (r.status === "failed") setProblem(`The M-Pesa payment failed${r.result ? `: ${r.result}` : ""}. You can send the prompt again.`);
+      else setNotice("No confirmation from M-Pesa yet. Wait a few seconds and check again.");
+    });
   }
 
   async function addService(e: FormEvent) {
@@ -140,6 +168,22 @@ export function Appointments({ canManage, canSell }: { canManage: boolean; canSe
                 <Button size="sm" disabled={busy} onClick={() => void run(() => salonService.setStatus(a.id, "completed"))}>Completed</Button>
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => window.confirm(`Mark ${a.customer_name} as a no-show?`) && void run(() => salonService.setStatus(a.id, "no_show"))}>No-show</Button>
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => window.confirm(`Cancel the ${a.start_time} appointment?`) && void run(() => salonService.setStatus(a.id, "cancelled"))}>Cancel</Button>
+              </div>
+            ) : null}
+            {a.payment_status === "paid" ? <p className="active">Paid</p> : null}
+            {canSell && a.payment_status !== "paid" && (a.status === "booked" || a.status === "completed") ? (
+              <div className="space-y-2 border-t pt-2">
+                {a.pending_payment_id ? (
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void checkPayment(a.pending_payment_id as number)}>Check M-Pesa payment</Button>
+                ) : (
+                  <>
+                    <Input type="tel" aria-label={`M-Pesa phone for ${a.customer_name}`} placeholder="M-Pesa phone, e.g. 0712345678" value={phones[a.id] ?? a.customer_phone ?? ""} onChange={(e) => setPhones({ ...phones, [a.id]: e.target.value })} />
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" disabled={busy} onClick={() => void payCash(a)}>Take {ksh(a.price)} cash</Button>
+                      <Button size="sm" variant="outline" disabled={busy || !validPhone(phoneFor(a))} onClick={() => void sendPrompt(a)}>Send M-Pesa prompt</Button>
+                    </div>
+                  </>
+                )}
               </div>
             ) : null}
           </article>

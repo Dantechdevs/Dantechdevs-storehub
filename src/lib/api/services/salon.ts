@@ -24,6 +24,10 @@ export interface Appointment {
   price: string;
   status: "booked" | "completed" | "cancelled" | "no_show";
   note: string | null;
+  /** The sale made for this appointment; null until someone takes payment. */
+  order_id: number | null;
+  payment_status: "unpaid" | "paid" | null;
+  pending_payment_id: number | null;
 }
 
 export interface Booking {
@@ -47,4 +51,7 @@ export const salonService = {
   book: (input: Booking) => api.post("appointments", input),
   setStatus: (id: number, status: "completed" | "cancelled" | "no_show") =>
     api.put(`appointments/${id}/status`, { status }),
+  /** With "cash" the sale is recorded as paid; without it the sale waits for an M-Pesa prompt. */
+  bill: (id: number, method?: "cash") =>
+    api.post<{ data: { order_id: number } }>(`appointments/${id}/bill`, method ? { method } : {}),
 };
