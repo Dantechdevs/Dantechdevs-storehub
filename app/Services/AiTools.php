@@ -47,12 +47,15 @@ class AiTools
         };
         $orders = fn () => Order::where('status', '!=', 'cancelled')->where('created_at', '>=', $from->copy()->utc());
 
+        $invoices = fn () => InvoiceSales::between($from->toDateString(), now($tz)->toDateString());
+
         return [
             'period' => in_array($period, ['week', 'month'], true) ? $period : 'today',
             'currency' => $business->currency_code,
             'orders' => $orders()->count(),
-            'sales_total' => number_format((float) $orders()->sum('total'), 2, '.', ''),
-            'discounts_given' => number_format((float) $orders()->sum('discount_total'), 2, '.', ''),
+            'invoices' => $invoices()->count(),
+            'sales_total' => number_format((float) $orders()->sum('total') + $invoices()->sum('total'), 2, '.', ''),
+            'discounts_given' => number_format((float) $orders()->sum('discount_total') + $invoices()->sum('discount'), 2, '.', ''),
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 use App\Support\Permissions;
 use App\Models\Business;
 use App\Models\OrderItem;
+use App\Services\InvoiceSales;
 use App\Support\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class ReportAnalysisController
             'previous' => $previous,
             'daily' => $daily,
             'products' => $products,
+            'owed' => InvoiceSales::owed(now($this->tz)->toDateString()),
         ]];
     }
 
@@ -56,14 +58,23 @@ class ReportAnalysisController
                 'orders.subtotal', 'orders.discount_total')
             ->toBase()->cursor();
 
-        foreach ($lines as $line) {
+        $invoiceLines = InvoiceSales::lines($from->format('Y-m-d'), $from->addDays($days - 1)->format('Y-m-d'));
+        $all = (function () use ($lines, $invoiceLines) {
+            foreach ($lines as $line) {
+                $line->day = CarbonImmutable::parse($line->created_at, 'UTC')->setTimezone($this->tz)->format('Y-m-d');
+                yield $line;
+            }
+            yield from $invoiceLines;
+        })();
+
+        foreach ($all as $line) {
             // Each line carries its share of the order's coupon discount.
             $discount = $line->subtotal > 0 ? $line->discount_total * $line->line_total / $line->subtotal : 0;
             $sales = $line->line_total - $discount;
             $known = $line->cost_price !== null;
             $cost = $known ? $line->cost_price * $line->quantity : 0;
             $profit = $known ? $sales - $cost : 0;
-            $day = CarbonImmutable::parse($line->created_at, 'UTC')->setTimezone($this->tz)->format('Y-m-d');
+            $day = $line->day;
 
             $totals['sales'] += $sales;
             $totals['cost'] += $cost;

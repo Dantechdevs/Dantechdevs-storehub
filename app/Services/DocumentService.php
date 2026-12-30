@@ -115,7 +115,15 @@ class DocumentService
         $business = Business::lockForUpdate()->findOrFail(Tenant::id());
         $sequence = 1 + (int) Document::where('type', $type)->lockForUpdate()->max('sequence');
 
+        $costs = null;
+        if ($type === 'invoice') {
+            $prices = Product::whereIn('id', collect($fields['items'])->pluck('product_id')->filter())->pluck('cost_price', 'id');
+            // Service lines cost nothing.
+            $costs = array_map(fn ($line) => (float) ($prices[$line['product_id'] ?? 0] ?? 0), $fields['items']);
+        }
+
         $document = Document::create($fields + [
+            'costs' => $costs,
             'type' => $type, 'sequence' => $sequence,
             'number' => ($type === 'invoice' ? 'INV-' : 'QUO-').str_pad((string) $sequence, 4, '0', STR_PAD_LEFT),
             'status' => $type === 'invoice' ? 'unpaid' : 'open',
