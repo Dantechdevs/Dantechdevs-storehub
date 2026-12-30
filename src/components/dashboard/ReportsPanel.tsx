@@ -85,13 +85,22 @@ export function ReportsPanel() {
             <p className={`text-4xl font-bold ${t.profit < 0 ? "text-red-600" : "text-emerald-600"}`}>{money(Math.abs(t.profit))}</p>
             <p className="muted text-sm">{change(t.profit, data.previous.profit)}</p>
             <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-              {([["Sales", t.sales], ["Cost of goods", t.cost], ["Coupon discounts", t.discounts],
+              {([["Sales", t.sales], ["Cost of goods", t.cost], ["Discounts", t.discounts],
                 ["Lost on loss-making products", -losses.reduce((s, p) => s + p.profit, 0)]] as const).map(([k, v]) => (
                 <div key={k}><dt className="muted text-sm">{k}</dt><dd className="font-bold">{money(v)}</dd></div>
               ))}
             </dl>
             <p className="muted mt-2 text-sm">Sales: {change(t.sales, data.previous.sales).toLowerCase()}.</p>
           </section>
+
+          {data.owed && data.owed.invoices > 0 ? (
+            <section className="card">
+              <p className="muted text-sm">Customers owe you (all unpaid invoices)</p>
+              <p className="text-2xl font-bold">{money(data.owed.amount)}</p>
+              <p className="muted text-sm">{data.owed.invoices} unpaid invoice{data.owed.invoices === 1 ? "" : "s"}</p>
+              {data.owed.overdue_invoices > 0 ? <p className="suspended text-sm">{money(data.owed.overdue_amount)} is overdue ({data.owed.overdue_invoices})</p> : null}
+            </section>
+          ) : null}
 
           <section className="card">
             <h3 className="mb-2 font-bold">Sales by day</h3>
@@ -110,7 +119,7 @@ export function ReportsPanel() {
           {table("Products sold at a loss", losses, "No products made a loss in this period.")}
 
           <p className="muted text-sm">
-            Gross profit is sales minus cost of goods; rent, wages and other expenses are not taken off. Cancelled orders are left out; unpaid ones are counted.
+            Gross profit is sales minus cost of goods; rent, wages and other expenses are not taken off. Cancelled orders and invoices are left out; unpaid ones are counted. Quotations are not sales.
             {t.uncosted_sales > 0 ? ` * ${money(t.uncosted_sales)} of sales have no cost price, so their profit is not counted.` : ""}
           </p>
         </>

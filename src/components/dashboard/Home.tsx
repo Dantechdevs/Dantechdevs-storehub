@@ -65,6 +65,15 @@ export function Home({ can, orders, products, low, go }: Props) {
               </section>
             ))}
           </div>
+          {report?.owed && report.owed.invoices > 0 ? (
+            <section className="card">
+              <p className="muted">Customers owe you</p>
+              <p className="text-2xl font-bold">{ksh(report.owed.amount)}</p>
+              {report.owed.overdue_invoices > 0
+                ? <p className="suspended">{ksh(report.owed.overdue_amount)} overdue</p>
+                : <p className="muted">{report.owed.invoices} unpaid invoice{report.owed.invoices === 1 ? "" : "s"}</p>}
+            </section>
+          ) : null}
           <section className="card">
             <h2>Sales trend</h2>
             {report ? (

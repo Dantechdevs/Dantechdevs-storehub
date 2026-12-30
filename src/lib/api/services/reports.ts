@@ -8,6 +8,8 @@ export interface Analysis {
   previous: Totals;
   daily: { date: string; sales: number; profit: number }[];
   products: ProductRow[];
+  /** Unpaid invoice balances, whatever period is chosen. Missing on an older backend. */
+  owed?: { amount: number; invoices: number; overdue_amount: number; overdue_invoices: number };
 }
 
 export const reportService = {
