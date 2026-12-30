@@ -70,6 +70,8 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware([SetTenant::class, EnsureSubscribed::class])->group(function () {
             Route::apiResource('categories', CategoryController::class)->only('index', 'store');
+            Route::apiResource('suppliers', \App\Http\Controllers\Api\SupplierController::class)
+                ->only('index', 'store', 'update', 'destroy')->parameters(['suppliers' => 'id']);
             // Registered before the products resource so "images" is never read as a product id.
             Route::post('products/images/import', [\App\Http\Controllers\Api\ProductImageBulkController::class, 'import'])->middleware('throttle:10,1,photo-import');
             Route::get('products/images/export', [\App\Http\Controllers\Api\ProductImageBulkController::class, 'export'])->middleware('throttle:5,1,photo-export');
