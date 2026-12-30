@@ -371,9 +371,27 @@ export function Users() {
   const { data, error } = useLoad(() => platformService.users(page), [page]);
   return (
     <section className="card">
-      <State error={error} loading={!data && !error} />
-      {data ? <Table head={["Name", "Email", "Type", "Businesses", "Joined"]}
-        rows={data.data.map((u) => [u.name, u.email, u.is_super_admin ? "Super Admin" : "User", u.businesses, date(u.created_at)])} /> : null}
+      <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
+      {data?.data.length ? (
+        <table className="biz">
+          <thead><tr><th>User</th><th>Type</th><th>Businesses</th><th>Joined</th></tr></thead>
+          <tbody>
+            {data.data.map((u) => (
+              <tr key={u.email}>
+                <td>
+                  <span className="biz-name">
+                    <span className="biz-initial">{u.name.charAt(0).toUpperCase()}</span>
+                    <span>{u.name}<span className="user-email">{u.email}</span></span>
+                  </span>
+                </td>
+                <td><span className={u.is_super_admin ? "pill boss" : "pill plain"}>{u.is_super_admin ? "Super Admin" : "User"}</span></td>
+                <td>{u.businesses}</td>
+                <td>{date(u.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
       {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
     </section>
   );

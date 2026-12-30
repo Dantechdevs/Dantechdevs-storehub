@@ -59,3 +59,7 @@
 .sa .pill.suspended,.sa .pill.rejected{color:#b91c1c;background:#fee2e2}
 .sa .biz .warn{color:#b91c1c;border-color:#fecaca}
 .sa .biz .go{color:#fff;background:#16a34a;border-color:#16a34a}
+
+.sa .user-email{display:block;font-size:12px;font-weight:400;color:var(--sa-muted)}
+.sa .pill.boss{color:#6d28d9;background:#ede9fe}
+.sa .pill.plain{color:#475569;background:#f1f5f9}
