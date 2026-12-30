@@ -45,3 +45,17 @@
 .sa .hub-bar span{display:block;height:100%;background:var(--c)}
 .sa .hub ul{display:flex;flex-wrap:wrap;gap:6px}
 .sa .hub li{font-size:12px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 9%,white)}
+
+.sa .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--sa-card);border:1px solid var(--sa-line)}
+.sa .tabs button{padding:7px 14px;border-radius:8px;font-weight:600;color:var(--sa-muted)}
+.sa .tabs button.on{background:var(--sa-violet);color:#fff}
+.sa .biz th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--sa-muted)}
+.sa .biz td{padding:10px 6px;vertical-align:middle}
+.sa .biz tbody tr:hover{background:var(--sa-bg)}
+.sa .biz-name{display:flex;align-items:center;gap:12px;font-weight:600}
+.sa .biz-initial{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;color:var(--sa-violet);background:color-mix(in srgb,var(--sa-violet) 12%,white)}
+.sa .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;text-transform:capitalize;color:#b45309;background:#fef3c7}
+.sa .pill.active{color:#15803d;background:#dcfce7}
+.sa .pill.suspended,.sa .pill.rejected{color:#b91c1c;background:#fee2e2}
+.sa .biz .warn{color:#b91c1c;border-color:#fecaca}
+.sa .biz .go{color:#fff;background:#16a34a;border-color:#16a34a}

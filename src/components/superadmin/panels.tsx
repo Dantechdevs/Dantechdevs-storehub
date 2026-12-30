@@ -148,9 +148,11 @@ export function Businesses({ query = "" }: { query?: string }) {
       <div className="row">
         <input className="search" aria-label="Search businesses" placeholder="Search by business name" value={search}
           onChange={(e) => (setSearch(e.target.value), setPage(1))} />
-        <select className={field} aria-label="Status" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))}>
-          <option value="">All statuses</option><option value="pending">Awaiting approval</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option>
-        </select>
+        <div className="tabs" role="group" aria-label="Status">
+          {([["", "All"], ["pending", "Awaiting approval"], ["active", "Active"], ["suspended", "Suspended"], ["rejected", "Rejected"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={status === value} className={status === value ? "on" : ""} onClick={() => (setStatus(value), setPage(1))}>{label}</button>
+          ))}
+        </div>
       </div>
       {rejecting ? (
         <section className="card">
@@ -195,15 +197,16 @@ export function Businesses({ query = "" }: { query?: string }) {
       <section className="card">
         <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
         {data?.data.length ? (
-          <table>
+          <table className="biz">
             <thead><tr><th>Business</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
             <tbody>
               {data.data.map((b) => (
                 <tr key={b.id}>
-                  <td>{b.name}</td><td className={b.status}>{b.status}</td><td>{date(b.created_at)}</td>
+                  <td><span className="biz-name"><span className="biz-initial">{b.name.charAt(0).toUpperCase()}</span>{b.name}</span></td>
+                  <td><span className={`pill ${b.status}`}>{b.status}</span></td><td>{date(b.created_at)}</td>
                   <td className="flex gap-2">
                     <button className={button} onClick={() => void open(b.id)}>View</button>
-                    <button className={button} onClick={() => void toggle(b.id, b.name, b.status)}>
+                    <button className={`${button} ${b.status === "active" ? "warn" : "go"}`} onClick={() => void toggle(b.id, b.name, b.status)}>
                       {b.status === "active" ? "Suspend" : b.status === "pending" || String(b.status) === "rejected" ? "Approve" : "Reactivate"}
                     </button>
                     {b.status === "pending" ? (
