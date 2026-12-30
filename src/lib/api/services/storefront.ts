@@ -13,7 +13,19 @@ export interface StoreInfo {
   mpesa_enabled?: boolean;
 }
 
+export interface StoreVariant {
+  id: number;
+  size: string | null;
+  colour: string | null;
+  price: string;
+  compare_at_price?: string | null;
+  in_stock: boolean;
+  image_url?: string | null;
+}
+
 export interface StoreProduct {
+  /** Empty for a product without sizes or colours. */
+  variants?: StoreVariant[];
   id: number;
   name: string;
   description: string | null;

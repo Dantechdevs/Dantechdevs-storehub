@@ -18,7 +18,7 @@ function useRows(path: string, enabled = true) {
   const load = useCallback(async () => {
     const all: Row[] = [];
     for (let page = 1; page <= 5; page++) {
-      const r = await getList<Row>(path, { page });
+      const r = await getList<Row>(path, { page, per_page: 100 });
       all.push(...r.data);
       if (page >= r.meta.last_page) break;
     }
@@ -87,11 +87,24 @@ export function Products({ canSetUp }: { storeUrl?: string; canSetUp: boolean })
   const [q, setQ] = useState("");
   const [noPhoto, setNoPhoto] = useState(false);
   const [edit, setEdit] = useState<Row | null>(null);
+  const [options, setOptions] = useState<Row | null>(null);
+  const [sizes, setSizes] = useState("");
+  const [colours, setColours] = useState("");
+  const split = (v: string) => [...new Map(v.split(",").map((x) => x.trim()).filter(Boolean).map((x) => [x.toLowerCase(), x])).values()];
+  async function addOptions(e: FormEvent) {
+    e.preventDefault();
+    const body = { ...(split(sizes).length ? { sizes: split(sizes) } : {}), ...(split(colours).length ? { colours: split(colours) } : {}) };
+    if (await act(() => api.post(`products/${options!["id"]}/variants`, body))) {
+      setOptions(null);
+      setSizes("");
+      setColours("");
+    }
+  }
   const fields = [["name", "Name"], ["sku", "SKU"], ["selling_price", "Selling price"], ["compare_at_price", "Old price (optional, shows a discount)"], ["cost_price", "Cost price"], ["description", "Description"]] as const;
   async function save(e: FormEvent) {
     e.preventDefault();
     const { id, category_id, name, sku, selling_price, compare_at_price, cost_price, description } = edit!;
-    const body = { category_id: category_id ? Number(category_id) : null, name, sku, selling_price, compare_at_price: compare_at_price || null, cost_price: cost_price || 0, description: description || null };
+    const body = { category_id: category_id ? Number(category_id) : null, name, sku, selling_price, compare_at_price: compare_at_price || null, cost_price: cost_price || 0, description: description || null, apply_price_to_all: !!edit!["apply_price_to_all"] };
     const ok = await act(() => (id ? apiRequest(`products/${id}`, { method: "PUT", body }) : api.post("products", body)));
     if (ok) setEdit(null);
   }
@@ -130,7 +143,27 @@ export function Products({ canSetUp }: { storeUrl?: string; canSetUp: boolean })
             </select>
           </label>
           <button type="button" className={soft} onClick={() => { const name = window.prompt("New category name"); if (name) void cats.act(() => api.post("categories", { name })); }}>New category</button>
+          {edit["base_name"] ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!edit["apply_price_to_all"]} onChange={(e) => setEdit({ ...edit, apply_price_to_all: e.target.checked })} />
+              Use these prices for all sizes and colours
+            </label>
+          ) : null}
           <button className={main}>Save</button> <button type="button" className={soft} onClick={() => setEdit(null)}>Cancel</button>
+        </form>
+      ) : null}
+      {options ? (
+        <form className="card space-y-2" onSubmit={addOptions}>
+          <h2>Sizes and colours for {options["base_name"] ?? options["name"]}</h2>
+          <p className="muted">Separate with commas. Each combination gets its own SKU, price and stock. {options["base_name"] ? "" : "Any stock you already have stays with the first combination."}</p>
+          <label className="block text-sm">Sizes
+            <input className={box} placeholder="S, M, L, XL" value={sizes} onChange={(e) => setSizes(e.target.value)} />
+          </label>
+          <label className="block text-sm">Colours
+            <input className={box} placeholder="Black, White" value={colours} onChange={(e) => setColours(e.target.value)} />
+          </label>
+          <button className={main} disabled={!split(sizes).length && !split(colours).length}>Add combinations</button>{" "}
+          <button type="button" className={soft} onClick={() => setOptions(null)}>Cancel</button>
         </form>
       ) : null}
       <div className={grid}>
@@ -160,6 +193,7 @@ export function Products({ canSetUp }: { storeUrl?: string; canSetUp: boolean })
               {Number(p["compare_at_price"]) > Number(p["selling_price"]) ? <s className="muted ml-2">{ksh(p["compare_at_price"])}</s> : null}</p>
             <p className="row">
               <button className={soft} onClick={() => (setEdit(p), window.scrollTo(0, 0))}>Edit</button>
+              <button className={soft} onClick={() => (setOptions(p), window.scrollTo(0, 0))}>Sizes and colours</button>
               <button className={`${soft} text-red-600`} onClick={() => window.confirm(`Delete ${p["name"]}?`) && void act(() => apiRequest(`products/${p["id"]}`, { method: "DELETE" }))}>Delete</button>
             </p>
           </article>

@@ -137,6 +137,17 @@ export async function getList<T>(path: string, params?: ListParams): Promise<Pag
   return { data, meta: { current_page, last_page, per_page, total } };
 }
 
+/** Every page of a list, 100 at a time, up to 1,000 rows. */
+export async function getAll<T>(path: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1, last = 1; page <= Math.min(last, 10); page++) {
+    const r = await getList<T>(path, { page, per_page: 100 });
+    rows.push(...r.data);
+    last = r.meta.last_page;
+  }
+  return rows;
+}
+
 /** Standard REST resource: list, show, create, update, remove. */
 export function createResource<T, TInput = Partial<T>>(basePath: string) {
   return {

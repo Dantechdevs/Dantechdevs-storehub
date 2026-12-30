@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import type { StoreInfo, StoreProduct } from "@/lib/api";
 
@@ -46,11 +46,38 @@ export function MobileCartBar({ count, subtotal, currency, hidden, onOpen }: {
 }
 
 /** Bigger photo and the full description for one product. */
-export function ProductModal({ p, price, n, busy, locked, onAdd, onRemove, onViewCart, onClose }: {
-  p: StoreProduct; price: string; n: number; busy: boolean; locked: boolean;
+export function ProductModal({ p: product, money, inCart, busy, locked, onAdd, onRemove, onViewCart, onClose }: {
+  p: StoreProduct; money: (v: string) => string; inCart: (id: number) => number; busy: boolean; locked: boolean;
   onAdd: (id: number, quantity?: number) => void; onRemove: (id: number) => void;
   onViewCart: () => void; onClose: () => void;
 }) {
+  const variants = product.variants ?? [];
+  const [chosen, setChosen] = useState(() => (variants.find((v) => v.in_stock) ?? variants[0])?.id);
+  const variant = variants.find((v) => v.id === chosen);
+  // The chosen size and colour is what goes in the cart, with its own price, stock and photo.
+  const p = variant ? { ...product, ...variant, image_url: variant.image_url ?? product.image_url } : product;
+  const price = money(p.price);
+  const n = inCart(p.id);
+  const sizes = [...new Set(variants.map((v) => v.size).filter((v): v is string => !!v))];
+  const colours = [...new Set(variants.map((v) => v.colour).filter((v): v is string => !!v))];
+  const pickRow = (label: string, key: "size" | "colour", other: "size" | "colour", values: string[]) => values.length ? (
+    <div>
+      <p className="mb-1 text-sm font-semibold text-slate-900">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {values.map((value) => {
+          // Keep the other choice if that combination exists, else take any with this value.
+          const match = variants.find((v) => v[key] === value && v[other] === variant?.[other]) ?? variants.find((v) => v[key] === value)!;
+          return (
+            <button key={value} type="button" aria-pressed={variant?.[key] === value} onClick={() => setChosen(match.id)}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${variant?.[key] === value ? "border-[var(--brand,#4338ca)] bg-[var(--brand,#4338ca)] text-[var(--brand-ink,#fff)]" : "border-slate-300 bg-white text-slate-700"} ${match.in_stock ? "" : "line-through opacity-50"}`}>
+              {value}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  ) : null;
+
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
@@ -86,6 +113,8 @@ export function ProductModal({ p, price, n, busy, locked, onAdd, onRemove, onVie
               {p.in_stock ? "In stock" : "Sold out"}
             </span>
           </p>
+          {pickRow("Size", "size", "colour", sizes)}
+          {pickRow("Colour", "colour", "size", colours)}
           {p.description ? <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">{p.description}</p> : null}
           <div className="flex items-center gap-3 pt-2">
             {n > 0 ? (

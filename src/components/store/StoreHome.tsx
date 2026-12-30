@@ -505,6 +505,7 @@ export function ShopCard({
         {p.name}
       </h3>
       <p className="my-1 text-base font-extrabold text-[var(--brand)]">
+        {p.variants?.some((v) => v.price !== p.price) ? <span className="mr-1 text-xs font-medium">from</span> : null}
         {price}
         {p.compare_at_price ? (
           <s className="ml-2 text-xs font-medium text-slate-400">{Number(p.compare_at_price).toLocaleString("en-KE")}</s>
@@ -513,11 +514,11 @@ export function ShopCard({
       <button
         type="button"
         disabled={!p.in_stock || busy || locked}
-        onClick={() => onAdd(p.id)}
+        onClick={() => (p.variants?.length ? onOpen() : onAdd(p.id))}
         className={`mt-auto flex w-full items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold transition hover:brightness-110 ${BRAND}`}
       >
         <ShoppingCart className="size-4" />
-        {!p.in_stock ? "Sold out" : n > 0 ? `Add more (${n})` : "Add to Cart"}
+        {!p.in_stock ? "Sold out" : p.variants?.length ? (n > 0 ? `Choose options (${n})` : "Choose options") : n > 0 ? `Add more (${n})` : "Add to Cart"}
       </button>
     </article>
   );

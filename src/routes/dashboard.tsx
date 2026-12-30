@@ -71,7 +71,7 @@ function DashboardPage() {
       const may = (p: string) => mine.permissions.includes(p);
       const none = { data: [], meta: { total: 0, last_page: 1 } };
       const [products, orders, customers, low] = await Promise.all([
-        productService.list(),
+        productService.list({ per_page: 100 }),
         may("orders.view") ? orderService.list() : (none as unknown as Awaited<ReturnType<typeof orderService.list>>),
         may("customers.view") ? customerService.list() : (none as unknown as Awaited<ReturnType<typeof customerService.list>>),
         may("stock.view") ? inventoryService.lowStock() : (none as unknown as Awaited<ReturnType<typeof inventoryService.lowStock>>),

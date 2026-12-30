@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "@/lib/api/client";
 import { couponService } from "@/lib/api/services/coupons";
-import { customerService, describeApiError, inventoryService, orderService, productService, type Customer, type Order, type Product } from "@/lib/api";
+import { customerService, describeApiError, inventoryService, orderService, productService, type Customer, type Order, type Product, type StockLevel } from "@/lib/api";
+import { getAll } from "@/lib/api/client";
 
 type Pay = "cash" | "mpesa";
 const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
@@ -29,15 +30,15 @@ export function Pos({ onDone }: { onDone: () => void }) {
   const key = useRef(crypto.randomUUID());
 
   useEffect(() => {
-    productService.list({ per_page: 100 }).then((r) => setProducts(r.data)).catch((e) => setError(describeApiError(e)));
+    getAll<Product>("products").then(setProducts).catch((e) => setError(describeApiError(e)));
     customerService.list().then((r) => setCustomers(r.data)).catch(() => {});
     inventoryService.locations().then(async (l) => {
       const id = l.data[0]?.id;
       if (id === undefined) return setError("Add a stock location first (Inventory).");
       setLocation(id);
-      const rows = await inventoryService.list({ per_page: 100 });
+      const rows = await getAll<StockLevel>("inventory");
       const map: Record<string, number> = {};
-      rows.data.filter((r) => r.location_id === id).forEach((r) => (map[String(r.product_id)] = r.quantity));
+      rows.filter((r) => r.location_id === id).forEach((r) => (map[String(r.product_id)] = r.quantity));
       setStock(map);
     }).catch((e) => setError(describeApiError(e)));
   }, []);

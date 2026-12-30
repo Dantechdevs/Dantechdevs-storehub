@@ -43,6 +43,11 @@ export interface Product {
   cost_price: string;
   category_id: Id | null;
   image_url?: string | null;
+  /** Set on products that come in sizes or colours. */
+  base_name?: string | null;
+  variant_of?: Id | null;
+  size?: string | null;
+  colour?: string | null;
 }
 
 export interface Customer {

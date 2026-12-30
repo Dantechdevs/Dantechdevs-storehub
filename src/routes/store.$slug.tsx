@@ -89,7 +89,7 @@ function StorePage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
             {!list && !error ? Array.from({ length: 8 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200" />) : null}
             {list?.data.map((p) => (
-              <ShopCard key={p.id} p={p} price={money(p.price)} n={inCart(p.id)} busy={shop.busy} locked={!!shop.order}
+              <ShopCard key={p.id} p={p} price={money(p.price)} n={p.variants?.length ? p.variants.reduce((sum, v) => sum + inCart(v.id), 0) : inCart(p.id)} busy={shop.busy} locked={!!shop.order}
                 onOpen={() => setDetail(p)} onAdd={(id) => void shop.add(id)} />
             ))}
           </div>
@@ -132,7 +132,7 @@ function StorePage() {
       <MobileCartBar count={count} subtotal={shop.cart?.subtotal ?? null} currency={info?.currency_code ?? "KES"}
         hidden={open || !!detail} onOpen={() => setOpen(true)} />
       {detail ? (
-        <ProductModal p={detail} price={money(detail.price)} n={inCart(detail.id)} busy={shop.busy} locked={!!shop.order}
+        <ProductModal key={detail.id} p={detail} money={money} inCart={inCart} busy={shop.busy} locked={!!shop.order}
           onAdd={(id, q) => void shop.add(id, q)} onRemove={(id) => void shop.remove(id)}
           onViewCart={() => { setDetail(null); setOpen(true); }} onClose={() => setDetail(null)} />
       ) : null}
