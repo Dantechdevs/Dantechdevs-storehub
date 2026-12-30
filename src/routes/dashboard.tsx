@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BarChart3, Bot, Boxes, Coins, CreditCard, LayoutDashboard, LogOut, Megaphone, Package, Receipt, Settings, ShoppingBag, ShoppingCart, Store, UserCog, Users } from "lucide-react";
+import { BarChart3, Bot, Boxes, Coins, CreditCard, LayoutDashboard, LogOut, Megaphone, Package, Receipt, Settings, ShoppingBag, ShoppingCart, Store, Truck, UserCog, Users } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -14,6 +14,7 @@ import { SalesPanel } from "@/components/dashboard/SalesPanel";
 import { MarketingPanel } from "@/components/dashboard/MarketingPanel";
 import { SubscriptionPanel } from "@/components/dashboard/SubscriptionPanel";
 import { ReportsPanel } from "@/components/dashboard/ReportsPanel";
+import { Suppliers } from "@/components/dashboard/Suppliers";
 import { TeamPanel } from "@/components/dashboard/TeamPanel";
 import { SettingsPanel } from "@/components/dashboard/SettingsPanel";
 import { PaymentsPanel } from "@/components/dashboard/PaymentsPanel";
@@ -128,7 +129,7 @@ function DashboardPage() {
   }
 
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products" | "orders" | "customers" | "inventory" | "pos" | "support">("home");
+  const [view, setView] = useState<"home" | "store" | "team" | "marketing" | "subscription" | "reports" | "settings" | "ai" | "products" | "orders" | "customers" | "inventory" | "pos" | "support" | "suppliers">("home");
   const [store, setStore] = useState<MyStore | null>(null);
   const can = (p: string) => store?.permissions.includes(p) ?? false;
   const storeUrl = store ? `${window.location.origin}/store/${store.slug}` : "";
@@ -157,15 +158,15 @@ function DashboardPage() {
   // Each menu entry and the permission it needs ("" means everyone).
   const needs: Record<string, string> = {
     POS: "sales.manage", "My store": "", Products: "catalog.manage", Orders: "orders.view", Customers: "customers.view",
-    Inventory: "stock.view", Marketing: "marketing.manage", "AI tools": "ai.use", Reports: "reports.view",
+    Inventory: "stock.view", Suppliers: "costs.view", Marketing: "marketing.manage", "AI tools": "ai.use", Reports: "reports.view",
     Team: "team.manage", Subscription: "billing.view", Settings: "settings.manage",
   };
   const menu: [string, string?][] = [
-    ["POS"], ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Customers", "tools"], ["Inventory", "tools"],
+    ["POS"], ["My store"], ["Products", "tools"], ["Orders", "orders"], ["Customers", "tools"], ["Inventory", "tools"], ["Suppliers"],
     ["Marketing"], ["AI tools"], ["Reports"], ["Team"], ["Subscription"], ["Settings"], ["Support"],
   ];
   const icons: Record<string, typeof Users> = {
-    POS: ShoppingCart, "My store": Store, Products: Package, Orders: Receipt, Customers: Users, Inventory: Boxes, Marketing: Megaphone,
+    POS: ShoppingCart, "My store": Store, Products: Package, Orders: Receipt, Customers: Users, Inventory: Boxes, Suppliers: Truck, Marketing: Megaphone,
     "AI tools": Bot, Reports: BarChart3, Team: UserCog, Subscription: CreditCard, Settings,
   };
   const storeCard = <MyStorePanel store={store} url={storeUrl} onSettings={can("settings.manage") ? () => setView("settings") : undefined} />;
@@ -180,7 +181,7 @@ function DashboardPage() {
           <button
             key={label}
             className={`nav ${(label === "My store" && view === "store") || label.toLowerCase() === view || (label === "AI tools" && view === "ai") || (label === "Team" && view === "team") || (label === "Marketing" && view === "marketing") || (label === "Subscription" && view === "subscription") || (label === "Reports" && view === "reports") || (label === "Settings" && view === "settings") ? "on" : ""}`}
-            onClick={() => (setNotice(""), label === "My store" ? setView("store") : ["POS", "Products", "Orders", "Customers", "Inventory"].includes(label) ? setView(label.toLowerCase() as typeof view) : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : label === "Support" ? setView("support") : target ? jump(target) : soon(label))}
+            onClick={() => (setNotice(""), label === "My store" ? setView("store") : ["POS", "Products", "Orders", "Customers", "Inventory", "Suppliers"].includes(label) ? setView(label.toLowerCase() as typeof view) : label === "AI tools" ? setView("ai") : label === "Team" ? setView("team") : label === "Marketing" ? setView("marketing") : label === "Subscription" ? setView("subscription") : label === "Reports" ? setView("reports") : label === "Settings" ? setView("settings") : label === "Support" ? setView("support") : target ? jump(target) : soon(label))}
           >
             {(() => { const Icon = icons[label] ?? Package; return <Icon />; })()}
             {label}
@@ -220,6 +221,8 @@ function DashboardPage() {
             {can("payments.account") ? <PaymentsPanel /> : null}
             <SettingsPanel />
           </>
+        ) : view === "suppliers" ? (
+          <Suppliers canEdit={can("stock.manage")} />
         ) : view === "team" ? (
           <TeamPanel />
         ) : view === "reports" ? (
