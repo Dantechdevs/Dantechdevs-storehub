@@ -20,3 +20,5 @@ export type { MyStore, StoreCategory, StoreInfo, StoreProduct } from "./services
 export { superAdminService } from "./services/superadmin";
 export type { PlatformBusiness, PlatformOverview } from "./services/superadmin";
 export { contactService } from "./services/contact";
+export { restaurantService } from "./services/restaurant";
+export type { KitchenOrder, KitchenStatus, RestaurantTable, TableOrder } from "./services/restaurant";

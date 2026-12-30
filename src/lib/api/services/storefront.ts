@@ -46,6 +46,7 @@ export interface MyStore extends StoreInfo {
   status: "pending" | "active" | "suspended";
   products: number;
   role: string;
+  shop_type: string | null;
   permissions: string[];
 }
 

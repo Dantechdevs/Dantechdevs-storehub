@@ -4,6 +4,7 @@ import { api } from "@/lib/api/client";
 import { couponService } from "@/lib/api/services/coupons";
 import { customerService, describeApiError, inventoryService, orderService, productService, type Customer, type Order, type Product, type StockLevel } from "@/lib/api";
 import { getAll } from "@/lib/api/client";
+import { restaurantService, type RestaurantTable } from "@/lib/api/services/restaurant";
 
 type Pay = "cash" | "mpesa";
 const ksh = (n: number | string) => `KSh ${Number(n).toLocaleString("en-KE")}`;
@@ -11,7 +12,7 @@ const box = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-s
 const main = "rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
 const soft = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50";
 
-export function Pos({ onDone }: { onDone: () => void }) {
+export function Pos({ onDone, restaurant = false }: { onDone: () => void; restaurant?: boolean }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -28,10 +29,15 @@ export function Pos({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ order: Order; change: number; waiting: boolean } | null>(null);
   const key = useRef(crypto.randomUUID());
+  const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [table, setTable] = useState("");
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState<{ number: string; table: string } | null>(null);
 
   useEffect(() => {
     getAll<Product>("products").then(setProducts).catch((e) => setError(describeApiError(e)));
     customerService.list().then((r) => setCustomers(r.data)).catch(() => {});
+    if (restaurant) restaurantService.tables().then(setTables).catch(() => {});
     inventoryService.locations().then(async (l) => {
       const id = l.data[0]?.id;
       if (id === undefined) return setError("Add a stock location first (Inventory).");
@@ -41,7 +47,7 @@ export function Pos({ onDone }: { onDone: () => void }) {
       rows.filter((r) => r.location_id === id).forEach((r) => (map[String(r.product_id)] = r.quantity));
       setStock(map);
     }).catch((e) => setError(describeApiError(e)));
-  }, []);
+  }, [restaurant]);
 
   const lines = useMemo(() => products.filter((p) => cart[String(p.id)]).map((p) => ({ p, n: cart[String(p.id)]! })), [products, cart]);
   const subtotal = lines.reduce((t, l) => t + Number(l.p.selling_price) * l.n, 0);
@@ -70,7 +76,7 @@ export function Pos({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const body = { location_id: location, items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n })), ...(customer ? { customer_id: Number(customer) } : {}), ...(discount ? { coupon_code: discount.code } : {}) };
+      const body = { location_id: location, items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n })), ...(customer ? { customer_id: Number(customer) } : {}), ...(table ? { table_id: Number(table), ...(note.trim() ? { kitchen_note: note.trim() } : {}) } : {}), ...(discount ? { coupon_code: discount.code } : {}) };
       const created = (await orderService.create(body as never, key.current)).data;
       if (pay === "cash") {
         await api.post(`orders/${created.id}/pay-cash`);
@@ -92,8 +98,19 @@ export function Pos({ onDone }: { onDone: () => void }) {
       }
     } catch (e) { setError(describeApiError(e)); } finally { setBusy(false); }
   }
+  /** Restaurant: the order goes to the kitchen now and is paid later from the Tables page. */
+  async function sendToKitchen() {
+    setBusy(true);
+    setError("");
+    try {
+      const body = { location_id: location, table_id: Number(table), ...(note.trim() ? { kitchen_note: note.trim() } : {}), ...(customer ? { customer_id: Number(customer) } : {}), ...(discount ? { coupon_code: discount.code } : {}), items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n })) };
+      const created = (await orderService.create(body as never, key.current)).data;
+      setSent({ number: created.order_number, table: tables.find((t) => String(t.id) === table)?.name ?? "the table" });
+    } catch (e) { setError(describeApiError(e)); } finally { setBusy(false); }
+  }
   function reset() {
     key.current = crypto.randomUUID();
+    setSent(null); setTable(""); setNote("");
     setCart({}); setCustomer(""); setCode(""); setDiscount(null); setTendered(""); setPhone(""); setDone(null); setError("");
     onDone();
   }
@@ -105,6 +122,17 @@ export function Pos({ onDone }: { onDone: () => void }) {
     lines.forEach((l) => add(`${l.n} × ${l.p.name} = ${ksh(Number(l.p.selling_price) * l.n)}`));
     add(`Total ${ksh(done.order.total)} (${pay})`);
     win.print();
+  }
+
+  if (sent) {
+    return (
+      <section className="card mx-auto max-w-md space-y-3 text-center">
+        <h2>Sent to the kitchen ✓</h2>
+        <p className="muted">{sent.number} for {sent.table}</p>
+        <p>The customer pays later from the Tables page.</p>
+        <button className={main} onClick={reset}>New order</button>
+      </section>
+    );
   }
 
   if (done) {
@@ -158,6 +186,15 @@ export function Pos({ onDone }: { onDone: () => void }) {
           <option value="">Walk-in customer</option>
           {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
+        {restaurant ? (
+          <>
+            <select className={box} aria-label="Table" value={table} onChange={(e) => setTable(e.target.value)}>
+              <option value="">No table (takeaway)</option>
+              {tables.map((t) => <option key={t.id} value={t.id}>{t.name}{t.occupied ? " (occupied)" : ""}</option>)}
+            </select>
+            {table ? <input className={box} aria-label="Kitchen note" maxLength={200} placeholder="Note for the kitchen (optional)" value={note} onChange={(e) => setNote(e.target.value)} /> : null}
+          </>
+        ) : null}
         <div className="flex gap-2">
           <input className={box} aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value)} />
           <button className={soft} disabled={!code || subtotal === 0} onClick={() => void applyCoupon()}>Apply</button>
@@ -175,6 +212,7 @@ export function Pos({ onDone }: { onDone: () => void }) {
           </>
         ) : <input className={box} aria-label="M-Pesa phone" placeholder="Customer phone, e.g. 0712345678" value={phone} onChange={(e) => setPhone(e.target.value)} />}
         {error ? <p role="alert" className="suspended">{error}</p> : null}
+        {restaurant && table ? <button className={`${soft} w-full`} disabled={lines.length === 0 || busy} onClick={() => void sendToKitchen()}>{busy ? "Sending…" : "Send to kitchen, pay later"}</button> : null}
         <button className={`${main} w-full`} disabled={!canPay} onClick={() => void sell()}>{busy ? "Processing…" : `Charge ${ksh(total)}`}</button>
       </section>
     </div>
