@@ -7,6 +7,7 @@ import { describeApiError, storefrontService, type Paginated, type StoreInfo, ty
 import { Icon, StoreFooter, brandVars, wrap } from "@/components/store/StoreLayout";
 import { CategoryTiles, PromoCard, ShopCard, StoreBanner, StoreTop } from "@/components/store/StoreHome";
 import { CartPanel, useCart } from "@/components/store/Cart";
+import { BookingSection } from "@/components/store/Booking";
 import { MobileCartBar, ProductModal, WhatsAppButton } from "@/components/store/StoreExtras";
 import { pageMeta } from "@/lib/seo";
 
@@ -66,6 +67,9 @@ function StorePage() {
       <StoreTop info={info} search={search} onSearch={(v) => { setSearch(v); setPage(1); }} count={count}
         hasOrder={!!shop.order} onCart={() => setOpen(true)} cats={cats} category={category} onPick={pick} />
       <StoreBanner info={info} featured={featured} />
+      {(info?.settings as { shop_type?: string | null } | null | undefined)?.shop_type === "salon" ? (
+        <section id="book" style={wrap} className="scroll-mt-32 px-4 pt-6"><BookingSection slug={slug} /></section>
+      ) : null}
       <CategoryTiles cats={cats} category={category} onPick={pick} />
 
       <div style={wrap} className="grid gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_270px]">
