@@ -20,9 +20,14 @@ class SuperAdminController
         ]];
     }
 
-    public function businesses()
+    public function businesses(Request $request)
     {
-        return Business::latest('id')->paginate(20);
+        $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:active,suspended']);
+
+        return Business::query()
+            ->when($request->query('search'), fn ($q, $s) => $q->where('name', 'like', '%'.$s.'%'))
+            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->latest('id')->paginate(20);
     }
 
     public function updateStatus(Request $request, Business $business)

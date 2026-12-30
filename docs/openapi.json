@@ -2837,6 +2837,71 @@
                     }
                 }
             }
+        },
+        "/superadmin/insights": {
+            "get": {
+                "summary": "Platform subscription figures (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/businesses/{business}": {
+            "get": {
+                "summary": "One business profile (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/payments": {
+            "get": {
+                "summary": "Subscription payments, newest first (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/plans": {
+            "get": {
+                "summary": "Subscription plans (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
+        },
+        "/superadmin/plans/{plan}": {
+            "put": {
+                "summary": "Change a plan name or price (Super Admin only)",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "403": {
+                        "description": "Super Admin access only"
+                    }
+                }
+            }
         }
     }
 }

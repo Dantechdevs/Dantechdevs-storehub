@@ -41,6 +41,14 @@ Route::prefix('v1')->group(function () {
             Route::get('businesses', 'businesses');
             Route::get('audit-logs', 'auditLogs');
             Route::patch('businesses/{business}/status', 'updateStatus');
+
+            Route::controller(\App\Http\Controllers\Api\SuperAdminPlatformController::class)->group(function () {
+                Route::get('insights', 'insights');
+                Route::get('businesses/{business}', 'business');
+                Route::get('payments', 'payments');
+                Route::get('plans', 'plans');
+                Route::put('plans/{plan}', 'updatePlan');
+            });
         });
 
         Route::middleware([SetTenant::class, EnsureSubscribed::class])->group(function () {
