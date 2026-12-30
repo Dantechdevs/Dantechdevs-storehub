@@ -13,4 +13,5 @@ Route::controller(SalonController::class)->group(function () {
     Route::get('appointments', 'appointments');
     Route::post('appointments', 'book');
     Route::put('appointments/{id}/status', 'setStatus');
+    Route::post('appointments/{id}/bill', 'bill');
 });

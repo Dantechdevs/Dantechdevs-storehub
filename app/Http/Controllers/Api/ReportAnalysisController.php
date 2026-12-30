@@ -84,12 +84,14 @@ class ReportAnalysisController
             $daily[$day]['sales'] += $sales;
             $daily[$day]['profit'] += $profit;
 
-            $p = $products[$line->product_id] ?? ['name' => $line->name, 'quantity' => 0, 'sales' => 0, 'profit' => 0, 'uncosted' => false];
+            // Services have no product id, so they are told apart by name.
+            $item = $line->product_id ?? 'service:'.$line->name;
+            $p = $products[$item] ?? ['name' => $line->name, 'quantity' => 0, 'sales' => 0, 'profit' => 0, 'uncosted' => false];
             $p['quantity'] += $line->quantity;
             $p['sales'] += $sales;
             $p['profit'] += $profit;
             $p['uncosted'] = $p['uncosted'] || ! $known;
-            $products[$line->product_id] = $p;
+            $products[$item] = $p;
         }
 
         $round = fn (array $row) => array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $row);

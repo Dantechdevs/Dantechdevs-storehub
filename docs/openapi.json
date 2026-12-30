@@ -3704,6 +3704,26 @@
                     }
                 }
             }
+        },
+        "/appointments/{id}/bill": {
+            "post": {
+                "summary": "Charge an appointment: create its order, and with method=cash mark it paid",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         }
     }
 }

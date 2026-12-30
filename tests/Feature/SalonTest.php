@@ -3,12 +3,16 @@ namespace Tests\Feature;
 
 use App\Models\Business;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use App\Support\Tenant;
+use Tests\Concerns\GivesMpesaAccount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SalonTest extends TestCase
 {
+    use GivesMpesaAccount;
     use RefreshDatabase;
 
     private function shop(string $role = 'owner'): array
@@ -103,5 +107,62 @@ class SalonTest extends TestCase
         $cashier = $this->shop('cashier');
         $this->postJson('/api/v1/salon/services', ['name' => 'Cut', 'duration_minutes' => 30, 'price' => 300], $cashier)->assertForbidden();
         $this->getJson('/api/v1/salon', $cashier)->assertOk();
+    }
+
+    public function test_cash_for_an_appointment_becomes_one_sale_in_the_reports(): void
+    {
+        $h = $this->shop();
+        [$service, $stylist] = $this->setUpSalon($h);
+        $today = now('Africa/Nairobi')->toDateString();
+        $id = $this->book($h, $service, $stylist, '10:00', $today)->json('data.id');
+
+        $this->postJson("/api/v1/appointments/$id/bill", ['method' => 'cash'], $h)->assertOk()
+            ->assertJsonPath('data.payment_status', 'paid');
+        $this->postJson("/api/v1/appointments/$id/bill", ['method' => 'cash'], $h)->assertStatus(422);
+
+        $this->getJson("/api/v1/appointments?date=$today", $h)
+            ->assertJsonPath('data.0.status', 'completed')->assertJsonPath('data.0.payment_status', 'paid');
+        $this->getJson('/api/v1/reports/summary', $h)->assertJsonPath('data.month_sales', '1500.00')
+            ->assertJsonPath('data.month_gross_profit', '1500.00');
+        $this->getJson("/api/v1/reports/analysis?from=$today&to=$today", $h)
+            ->assertJsonPath('data.products.0.name', 'Braids')->assertJsonPath('data.products.0.quantity', 1);
+    }
+
+    public function test_mpesa_for_an_appointment_closes_the_order_and_a_cancelled_order_can_be_billed_again(): void
+    {
+        $h = $this->shop();
+        [$service, $stylist] = $this->setUpSalon($h);
+        Tenant::set((int) $h['X-Business-ID']);
+        $this->mpesaAccount();
+        Tenant::forget();
+        config(['mpesa.key' => 'test', 'mpesa.secret' => 'test', 'mpesa.env' => 'sandbox', 'mpesa.callback_secret' => 's3cret', 'mpesa.callback_url' => 'https://example.test']);
+        Http::fake([
+            '*oauth*' => Http::response(['access_token' => 't']),
+            '*processrequest' => Http::response(['ResponseCode' => '0', 'CheckoutRequestID' => 'ws_1']),
+            '*query' => Http::response(['ResultCode' => '0', 'ResultDesc' => 'ok']),
+        ]);
+        $id = $this->book($h, $service, $stylist, '10:00')->json('data.id');
+
+        $first = $this->postJson("/api/v1/appointments/$id/bill", [], $h)->assertOk()->json('data.order_id');
+        $this->postJson("/api/v1/appointments/$id/bill", [], $h)->assertJsonPath('data.order_id', $first);
+        $this->postJson("/api/v1/orders/$first/cancel", [], $h)->assertOk();
+        $order = $this->postJson("/api/v1/appointments/$id/bill", [], $h)->assertOk()->json('data.order_id');
+        $this->assertNotSame($first, $order);
+
+        $payment = $this->postJson("/api/v1/orders/$order/pay", ['phone' => '0712345678'], $h)->assertStatus(202)->json('data.id');
+        $this->postJson("/api/v1/appointments/$id/bill", ['method' => 'cash'], $h)->assertStatus(422);
+        $this->postJson("/api/v1/payments/$payment/verify", [], $h)->assertOk();
+        $this->getJson("/api/v1/orders/$order", $h)->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.payment_status', 'paid');
+    }
+
+    public function test_a_cancelled_appointment_cannot_be_charged(): void
+    {
+        $h = $this->shop();
+        [$service, $stylist] = $this->setUpSalon($h);
+        $id = $this->book($h, $service, $stylist, '10:00')->json('data.id');
+        $this->putJson("/api/v1/appointments/$id/status", ['status' => 'cancelled'], $h)->assertOk();
+
+        $this->postJson("/api/v1/appointments/$id/bill", ['method' => 'cash'], $h)->assertStatus(422);
     }
 }

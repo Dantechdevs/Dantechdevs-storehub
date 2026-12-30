@@ -3,13 +3,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Appointment;
 use App\Models\Business;
+use App\Models\Location;
+use App\Models\Order;
+use App\Models\OrderStatusHistory;
 use App\Models\SalonService;
 use App\Models\SalonStylist;
+use App\Support\Audit;
 use App\Support\Permissions;
 use App\Support\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -77,8 +82,9 @@ class SalonController
         // Removed services and stylists still name their past appointments.
         $services = SalonService::pluck('name', 'id');
         $stylists = SalonStylist::pluck('name', 'id');
+        $orders = Order::with('payments')->whereIn('id', $rows->pluck('order_id')->filter())->get()->keyBy('id');
 
-        return ['data' => $rows->map(fn (Appointment $a) => $this->present($a, $services[$a->service_id], $stylists[$a->stylist_id], $tz))->values()];
+        return ['data' => $rows->map(fn (Appointment $a) => $this->present($a, $services[$a->service_id], $stylists[$a->stylist_id], $tz, $orders->get($a->order_id)))->values()];
     }
 
     public function book(Request $request)
@@ -133,6 +139,63 @@ class SalonController
         return ['data' => ['id' => $appointment->id, 'status' => $to]];
     }
 
+    /**
+     * Turns the appointment into an order, so cash, M-Pesa and reports treat it like any other sale. With
+     * method=cash it is also paid and closed. Without it, the order waits for an M-Pesa prompt.
+     * Asking twice returns the same order.
+     */
+    public function bill(Request $request, string $id)
+    {
+        Permissions::authorize($request, 'sales.manage');
+        $cash = $request->validate(['method' => ['nullable', Rule::in(['cash'])]])['method'] ?? null;
+
+        $order = DB::transaction(function () use ($request, $id, $cash) {
+            $appointment = Appointment::lockForUpdate()->findOrFail($id);
+            abort_if(in_array($appointment->status, ['cancelled', 'no_show'], true), 422, 'This appointment cannot be charged.');
+
+            $order = $appointment->order_id ? Order::lockForUpdate()->find($appointment->order_id) : null;
+            // An order cancelled from the Orders page can be replaced.
+            if (! $order || $order->status === 'cancelled') {
+                $order = $this->createOrder($appointment, $request->user()->id);
+                $appointment->update(['order_id' => $order->id, 'status' => 'completed']);
+            }
+
+            if ($cash) {
+                $paid = Order::whereKey($order->id)->where('payment_status', 'unpaid')
+                    ->whereDoesntHave('payments', fn ($p) => $p->where('status', 'pending'))
+                    ->update(['payment_status' => 'paid', 'status' => 'completed']);
+                abort_if($paid === 0, 422, 'This is already paid, or an M-Pesa payment is still waiting.');
+                OrderStatusHistory::create(['order_id' => $order->id, 'status' => 'completed', 'user_id' => $request->user()->id]);
+                Audit::log('order.pay_cash', 'order', $order->id, []);
+            }
+
+            return $order->refresh();
+        });
+
+        return ['data' => ['order_id' => $order->id, 'payment_status' => $order->payment_status]];
+    }
+
+    private function createOrder(Appointment $a, int $userId): Order
+    {
+        $location = Location::orderBy('id')->first() ?? Location::create(['name' => 'Main shop']);
+        $service = SalonService::findOrFail($a->service_id);
+
+        $order = Order::create([
+            'location_id' => $location->id, 'order_number' => 'ORD-'.Str::upper(Str::random(10)),
+            'idempotency_key' => 'appointment-'.$a->id.'-'.Str::random(8),
+            'currency_code' => Business::findOrFail(Tenant::id())->currency_code,
+            'subtotal' => $a->price, 'discount_total' => 0, 'total' => $a->price,
+        ]);
+        // A service uses no stock and has no cost price, so its whole price counts as profit.
+        $order->items()->create([
+            'product_id' => null, 'name' => $service->name, 'unit_price' => $a->price,
+            'cost_price' => 0, 'quantity' => 1, 'line_total' => $a->price,
+        ]);
+        OrderStatusHistory::create(['order_id' => $order->id, 'status' => 'pending', 'user_id' => $userId]);
+
+        return $order;
+    }
+
     /** Deletes it, or only hides it when appointments still point at it. */
     private function remove(Request $request, SalonService|SalonStylist $item, string $column)
     {
@@ -154,9 +217,13 @@ class SalonController
         ]);
     }
 
-    private function present(Appointment $a, string $service, string $stylist, string $tz): array
+    private function present(Appointment $a, string $service, string $stylist, string $tz, ?Order $order = null): array
     {
+        $order = $order?->status === 'cancelled' ? null : $order;
+
         return [
+            'order_id' => $order?->id, 'payment_status' => $order?->payment_status,
+            'pending_payment_id' => $order?->payments->where('status', 'pending')->last()?->id,
             'id' => $a->id, 'service' => $service, 'stylist' => $stylist,
             'customer_name' => $a->customer_name, 'customer_phone' => $a->customer_phone,
             'start_time' => $a->starts_at->copy()->setTimezone($tz)->format('H:i'),

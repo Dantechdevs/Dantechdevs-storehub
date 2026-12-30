@@ -86,7 +86,7 @@ class OrderService
             }
 
             if ($to === 'cancelled') {
-                foreach ($order->items->sortBy('product_id') as $item) {
+                foreach ($order->items->whereNotNull('product_id')->sortBy('product_id') as $item) {
                     $this->stock->move($order->location_id, $item->product_id, $item->quantity,
                         'return', $userId, $order->order_number);
                 }

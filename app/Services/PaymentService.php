@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 
+use App\Models\Appointment;
 use App\Models\Order;
 use App\Models\PaymentAccount;
 use App\Models\PaymentTransaction;
@@ -58,6 +59,10 @@ class PaymentService
                 ]);
                 if ($first && $answer['ok']) {
                     Order::whereKey($payment->order_id)->update(['payment_status' => 'paid']);
+                    // The salon service is already done, so paying for it closes the order.
+                    Order::whereKey($payment->order_id)->where('status', 'pending')
+                        ->whereIn('id', Appointment::select('order_id')->whereNotNull('order_id'))
+                        ->update(['status' => 'completed']);
                 }
             });
         }
