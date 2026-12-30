@@ -8,11 +8,14 @@ use App\Models\User;
 use App\Services\StockService;
 use App\Support\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\GivesMpesaAccount;
 use Tests\TestCase;
 
 class RestaurantTest extends TestCase
 {
+    use GivesMpesaAccount;
     use RefreshDatabase;
 
     private int $location;
@@ -60,6 +63,7 @@ class RestaurantTest extends TestCase
         $tables = $this->getJson('/api/v1/tables', $h)->assertOk();
         $tables->assertJsonPath('data.0.occupied', true)->assertJsonPath('data.0.amount_due', '600.00');
 
+        $this->getJson('/api/v1/tables', $h)->assertJsonPath('data.0.orders.0.pending_payment_id', null);
         $this->putJson("/api/v1/orders/$id/kitchen", ['status' => 'ready'], $h)->assertStatus(422);   // cannot skip
         $this->putJson("/api/v1/orders/$id/kitchen", ['status' => 'preparing'], $h)->assertOk();
         $this->putJson("/api/v1/orders/$id/kitchen", ['status' => 'preparing'], $h)->assertStatus(422);  // cannot repeat
@@ -109,5 +113,28 @@ class RestaurantTest extends TestCase
         $this->postJson('/api/v1/tables', ['name' => 'T1', 'seats' => 4], $h)->assertForbidden();
         $this->getJson('/api/v1/tables', $h)->assertOk();
         $this->getJson('/api/v1/kitchen', $h)->assertOk();
+    }
+
+    public function test_a_table_order_waiting_for_mpesa_reports_its_pending_payment(): void
+    {
+        $h = $this->shop();
+        Tenant::set((int) $h['X-Business-ID']);
+        $this->mpesaAccount();
+        Tenant::forget();
+        config(['mpesa.key' => 'test', 'mpesa.secret' => 'test', 'mpesa.env' => 'sandbox', 'mpesa.callback_secret' => 's3cret', 'mpesa.callback_url' => 'https://example.test']);
+        Http::fake([
+            '*oauth*' => Http::response(['access_token' => 't']),
+            '*processrequest' => Http::response(['ResponseCode' => '0', 'CheckoutRequestID' => 'ws_1']),
+            '*query' => Http::response(['ResultCode' => '0', 'ResultDesc' => 'ok']),
+        ]);
+        $table = $this->postJson('/api/v1/tables', ['name' => 'T1', 'seats' => 4], $h)->json('data.id');
+        $id = $this->order($h, $table, 'k1')->json('data.id');
+
+        $payment = $this->postJson("/api/v1/orders/$id/pay", ['phone' => '0712345678'], $h)->assertStatus(202)->json('data.id');
+        $this->getJson('/api/v1/tables', $h)->assertJsonPath('data.0.orders.0.pending_payment_id', $payment);
+
+        $this->postJson("/api/v1/payments/$payment/verify", [], $h)->assertOk();
+        $this->getJson('/api/v1/tables', $h)->assertJsonPath('data.0.orders.0.pending_payment_id', null)
+            ->assertJsonPath('data.0.orders.0.payment_status', 'paid')->assertJsonPath('data.0.amount_due', '0.00');
     }
 }

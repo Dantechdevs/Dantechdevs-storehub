@@ -21,7 +21,7 @@ class RestaurantController
     {
         Permissions::authorize($request, 'orders.view');
 
-        $open = Order::with('items:id,order_id,name,quantity')->whereNotNull('table_id')->where('status', 'pending')
+        $open = Order::with(['items:id,order_id,name,quantity', 'payments'])->whereNotNull('table_id')->where('status', 'pending')
             ->orderBy('id')->get()->groupBy('table_id');
 
         $tables = RestaurantTable::orderBy('name')->get()->map(function (RestaurantTable $t) use ($open) {
@@ -105,6 +105,8 @@ class RestaurantController
             'id' => $o->id, 'order_number' => $o->order_number, 'table_id' => $o->table_id,
             'kitchen_status' => $o->kitchen_status, 'kitchen_note' => $o->kitchen_note,
             'payment_status' => $o->payment_status, 'total' => $o->total, 'created_at' => $o->created_at,
+            // Lets the screen offer "check payment" for an M-Pesa prompt that is still waiting for the PIN.
+            'pending_payment_id' => $o->relationLoaded('payments') ? $o->payments->where('status', 'pending')->last()?->id : null,
             'items' => $o->items->map(fn ($i) => ['name' => $i->name, 'quantity' => $i->quantity])->values(),
         ];
     }
