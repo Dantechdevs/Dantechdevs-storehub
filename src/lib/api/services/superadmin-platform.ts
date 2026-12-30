@@ -9,7 +9,9 @@ export interface Insights {
   monthly: { month: string; businesses: number; collected: number }[];
 }
 export interface BusinessProfile {
-  id: number; name: string; slug: string; status: "active" | "suspended";
+  id: number; name: string; slug: string; status: "pending" | "active" | "suspended";
+  modules: { key: string; label: string; enabled: boolean }[];
+  activity: { id: number; action: string; created_at: string }[];
   email: string | null; phone: string | null; industry: string | null;
   created_at: string; trial_ends_at: string | null;
   owner: { name: string; email: string } | null;
@@ -27,10 +29,12 @@ export interface AuditEntry {
 export const platformService = {
   insights: () => api.get<{ data: Insights }>("superadmin/insights"),
   businesses: (page: number, search: string, status: string) =>
-    getList<{ id: number; name: string; status: "active" | "suspended"; created_at: string }>(
+    getList<{ id: number; name: string; status: "pending" | "active" | "suspended"; created_at: string }>(
       `superadmin/businesses?${new URLSearchParams({ page: String(page), search, status })}`,
     ),
   business: (id: number) => api.get<{ data: BusinessProfile }>(`superadmin/businesses/${id}`),
+  setIndustry: (id: number, type: string) => api.put(`superadmin/businesses/${id}/industry`, { type }),
+  setModule: (id: number, key: string, enabled: boolean) => api.put(`superadmin/businesses/${id}/modules/${key}`, { enabled }),
   payments: (page: number) => getList<PlatformPayment>("superadmin/payments", { page }),
   plans: () => api.get<{ data: Plan[] }>("superadmin/plans"),
   updatePlan: (id: number, body: { name: string; price: string; ai_monthly_limit: number; features: string[] }) =>

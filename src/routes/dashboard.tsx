@@ -201,6 +201,7 @@ function DashboardPage() {
         </div>
         {error ? <p role="alert" className="suspended">{error}</p> : null}
         {notice ? <p role="status" className="card">{notice}</p> : null}
+        {store?.status === "pending" ? <p role="status" className="card">Your business is awaiting approval. You can set up products now; your online store goes public once approved.</p> : null}
         {view === "home" ? <AnnouncementBanner /> : null}
         {view === "support" ? <SupportPanel /> : view === "products" ? (
           <Products storeUrl={storeUrl} canSetUp={can("settings.manage")} />

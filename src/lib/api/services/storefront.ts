@@ -31,7 +31,7 @@ export interface StoreCategory {
 }
 
 export interface MyStore extends StoreInfo {
-  status: "active" | "suspended";
+  status: "pending" | "active" | "suspended";
   products: number;
   role: string;
   permissions: string[];

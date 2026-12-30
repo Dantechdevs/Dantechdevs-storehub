@@ -96,10 +96,21 @@ export function Businesses({ query = "" }: { query?: string }) {
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const { data, error, setError, reload } = useLoad(() => platformService.businesses(page, search, status), [page, search, status]);
 
+  const types = useLoad(() => platformService.industries(), []);
+
+  async function change(work: Promise<unknown>, id: number) {
+    try {
+      await work;
+      await open(id);
+    } catch (e) {
+      setError(describeApiError(e));
+    }
+  }
+
   const open = (id: number) =>
     platformService.business(id).then((r) => setProfile(r.data)).catch((e) => setError(describeApiError(e)));
 
-  async function toggle(id: number, name: string, now: "active" | "suspended") {
+  async function toggle(id: number, name: string, now: "pending" | "active" | "suspended") {
     const next = now === "active" ? "suspended" : "active";
     if (next === "suspended" && !window.confirm(`Suspend ${name}? Its staff will be locked out.`)) return;
     try {
@@ -117,7 +128,7 @@ export function Businesses({ query = "" }: { query?: string }) {
         <input className="search" aria-label="Search businesses" placeholder="Search by business name" value={search}
           onChange={(e) => (setSearch(e.target.value), setPage(1))} />
         <select className={field} aria-label="Status" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))}>
-          <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
+          <option value="">All statuses</option><option value="pending">Awaiting approval</option><option value="active">Active</option><option value="suspended">Suspended</option>
         </select>
       </div>
       {profile ? (
@@ -128,6 +139,24 @@ export function Businesses({ query = "" }: { query?: string }) {
           <p>Contact: {[profile.email, profile.phone].filter(Boolean).join(" · ") || "—"}</p>
           <p>Plan: {profile.plan ?? "No subscription yet"} · Trial ends {date(profile.trial_ends_at)} · Unpaid {ksh(profile.unpaid)}</p>
           <p>{profile.staff} staff · {profile.products} products · {profile.orders} orders</p>
+          <label className="mt-3 block">Industry{" "}
+            <select className={field} value={profile.industry ?? ""} onChange={(e) => void change(platformService.setIndustry(profile.id, e.target.value), profile.id)}>
+              <option value="" disabled>Not chosen</option>
+              {types.data?.data.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+          </label>
+          <h2 className="mt-3">Modules for this business</h2>
+          <div className="flex flex-wrap gap-3">
+            {profile.modules.map((m) => (
+              <label key={m.key} className="flex items-center gap-2">
+                <input type="checkbox" checked={m.enabled} onChange={() => void change(platformService.setModule(profile.id, m.key, !m.enabled), profile.id)} />
+                {m.label}
+              </label>
+            ))}
+          </div>
+          <h2 className="mt-3">Recent activity</h2>
+          {profile.activity.length === 0 ? <p className="muted">No activity yet.</p> : null}
+          {profile.activity.map((a) => <p key={a.id} className="row"><span>{a.action}</span><span className="muted">{date(a.created_at)}</span></p>)}
         </section>
       ) : null}
       <section className="card">
@@ -142,7 +171,7 @@ export function Businesses({ query = "" }: { query?: string }) {
                   <td className="flex gap-2">
                     <button className={button} onClick={() => void open(b.id)}>View</button>
                     <button className={button} onClick={() => void toggle(b.id, b.name, b.status)}>
-                      {b.status === "active" ? "Suspend" : "Reactivate"}
+                      {b.status === "active" ? "Suspend" : b.status === "pending" ? "Approve" : "Reactivate"}
                     </button>
                   </td>
                 </tr>
