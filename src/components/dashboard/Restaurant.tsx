@@ -12,7 +12,7 @@ const NEXT = { new: "preparing", preparing: "ready", ready: "served" } as const;
 const NEXT_LABEL = { new: "Start preparing", preparing: "Mark ready", ready: "Mark served" } as const;
 
 /** Loads a list now and every 15 seconds, so a screen left open in the kitchen stays current. */
-function useLive<T>(load: () => Promise<T>) {
+export function useLive<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const refresh = useCallback(() => load().then((d) => (setData(d), setError("")), (e) => setError(describeApiError(e))), [load]);
