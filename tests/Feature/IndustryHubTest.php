@@ -11,7 +11,7 @@ class IndustryHubTest extends TestCase
 
     public function test_each_industry_demo_reports_its_own_hub(): void
     {
-        $this->assertCount(6, collect(config('shop_types'))->filter(fn ($s) => isset($s['hub'])));
+        $this->assertCount(7, collect(config('shop_types'))->filter(fn ($s) => isset($s['hub'])));
 
         foreach (collect(config('shop_types'))->filter(fn ($s) => isset($s['hub'])) as $type => $shop) {
             $this->artisan('storehub:demo', ['email' => "$type@hub.test", '--type' => $type])->assertSuccessful();

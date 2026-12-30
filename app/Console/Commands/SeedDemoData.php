@@ -66,6 +66,12 @@ class SeedDemoData extends Command
             ['Kenyan Tea', 'HOT-001', 20, 60, 'Hot drinks'], ['Cappuccino', 'HOT-002', 90, 220, 'Hot drinks'],
             ['Fresh Juice', 'CLD-001', 80, 180, 'Cold drinks'], ['Cake Slice', 'DST-001', 100, 250, 'Desserts'],
         ]],
+        'salon' => ['Urembo Salon', [
+            ['Braiding Hair Pack', 'HRP-001', 150, 280, 'Hair products'], ['Hair Food 200g', 'HRP-002', 180, 320, 'Hair products'],
+            ['Beard Oil 50ml', 'BRD-001', 250, 500, 'Beard care'], ['Aftershave 100ml', 'BRD-002', 300, 550, 'Beard care'],
+            ['Face Scrub', 'SKC-001', 280, 480, 'Skincare'], ['Nail Polish Remover', 'NLC-001', 80, 180, 'Nail care'],
+            ['Cuticle Oil', 'NLC-002', 120, 260, 'Nail care'], ['Satin Bonnet', 'ACS-001', 200, 400, 'Accessories'],
+        ]],
         'general' => ['Mtaani General Store', [
             ['Exercise Book', 'GEN-001', 35, 60, 'Popular'], ['Ballpoint Pen', 'GEN-002', 12, 25, 'Popular'],
             ['Torch', 'GEN-003', 200, 350, 'New arrivals'], ['Umbrella', 'GEN-004', 280, 500, 'New arrivals'],

@@ -8,6 +8,7 @@ return [
     'beauty' => ['hub' => 'Beauty & Cosmetics Hub', 'label' => 'Beauty and cosmetics', 'categories' => ['Skincare', 'Hair care', 'Makeup', 'Fragrance', 'Nails']],
     'hardware' => ['hub' => 'Hardware Hub', 'label' => 'Hardware and building', 'categories' => ['Tools', 'Paint', 'Plumbing', 'Electrical', 'Building materials']],
     'restaurant' => ['hub' => 'Restaurant & Café Hub', 'label' => 'Restaurant and café', 'categories' => ['Meals', 'Snacks', 'Hot drinks', 'Cold drinks', 'Desserts']],
+    'salon' => ['hub' => 'Salon, Barbershop & Spa Hub', 'label' => 'Salon, barbershop and spa', 'categories' => ['Hair products', 'Beard care', 'Skincare', 'Nail care', 'Accessories']],
     'general' => ['label' => 'General shop', 'categories' => ['Popular', 'New arrivals', 'Offers']],
 ];
 
