@@ -165,7 +165,7 @@ class SuperAdminPlatformController
             'Grace period (days)' => config('billing.grace_days'),
             'Default plan' => config('billing.default_plan'),
             'Subscription M-Pesa mode' => config('mpesa.env', 'sandbox'),
-        ]];
+        ], 'profile' => (object) DB::table('platform_profile')->pluck('value', 'key')->all()];
     }
 
     /** A new price applies to invoices raised from now on; existing invoices keep their amount. */

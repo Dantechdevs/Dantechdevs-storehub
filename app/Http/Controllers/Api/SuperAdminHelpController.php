@@ -37,7 +37,7 @@ class SuperAdminHelpController
 
     public function publish(Request $request)
     {
-        $data = $request->validate(['title' => 'required|string|max:120', 'body' => 'required|string|max:2000']);
+        $data = $request->validate(['title' => 'required|string|max:120', 'body' => 'required|string|max:2000', 'audience' => 'sometimes|in:all,active,pending']);
         $id = DB::table('announcements')->insertGetId($data + ['created_at' => now(), 'updated_at' => now()]);
         Audit::log('announcement.publish', 'announcement', $id, []);
 

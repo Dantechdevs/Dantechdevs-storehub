@@ -67,12 +67,22 @@ class SuperAdminController
             'due_days' => 'required|integer|min:1|max:60',
             'grace_days' => 'required|integer|min:0|max:60',
         ]);
+        $profile = $request->validate([
+            'platform_name' => 'sometimes|required|string|max:80',
+            'country' => 'sometimes|required|string|max:60',
+            'currency' => 'sometimes|required|string|size:3',
+            'support_email' => 'sometimes|required|email|max:190',
+            'tax_draft' => 'sometimes|boolean',
+        ]);
+        foreach ($profile as $key => $value) {
+            DB::table('platform_profile')->updateOrInsert(['key' => $key], ['value' => $key === 'tax_draft' ? (string) (int) $value : $value]);
+        }
 
         foreach ($data as $key => $value) {
             DB::table('platform_settings')->updateOrInsert(['key' => $key], ['value' => (int) $value]);
             config(["billing.$key" => (int) $value]);
         }
-        Audit::log('platform.settings', 'platform', null, $data);
+        Audit::log('platform.settings', 'platform', null, $data + $profile);
 
         return ['data' => $data];
     }

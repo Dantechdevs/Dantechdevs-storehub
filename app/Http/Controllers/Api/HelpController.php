@@ -11,7 +11,9 @@ class HelpController
 {
     public function announcements()
     {
-        return ['data' => DB::table('announcements')->orderByDesc('id')->limit(3)->get()];
+        $status = DB::table('businesses')->where('id', Tenant::id())->value('status');
+
+        return ['data' => DB::table('announcements')->whereIn('audience', ['all', $status])->orderByDesc('id')->limit(3)->get()];
     }
 
     public function tickets(Request $request)
