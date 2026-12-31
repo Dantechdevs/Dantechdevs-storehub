@@ -3656,10 +3656,24 @@
             }
         },
         "/serials/pending": {
-            "get": {"summary": "Sales waiting for a serial", "responses": {"200": {"description": "Success"}}}
+            "get": {
+                "summary": "Sales waiting for a serial",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         },
         "/serials/assign": {
-            "post": {"summary": "Give a sale its serials", "responses": {"200": {"description": "Success"}}}
+            "post": {
+                "summary": "Give a sale its serials",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         },
         "/serials/lookup": {
             "get": {
@@ -3834,6 +3848,26 @@
                 "responses": {
                     "201": {
                         "description": "Success"
+                    }
+                }
+            }
+        },
+        "/serials/{id}": {
+            "delete": {
+                "summary": "Remove a mistyped serial that has not been sold",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed"
                     }
                 }
             }

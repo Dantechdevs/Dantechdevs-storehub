@@ -26,12 +26,17 @@ class SerialTest extends TestCase
         $h = ['X-Business-ID' => $business->id];
 
         $this->postJson('/api/v1/serials', ['product_id' => $product->id, 'warranty_months' => 12, 'serials' => ['imei1']], $h)->assertOk();
+        $typo = $this->getJson('/api/v1/serials', $h)->json('data.0.id');
+        $this->deleteJson("/api/v1/serials/$typo", [], $h)->assertNoContent();
+        $this->getJson('/api/v1/serials', $h)->assertJsonCount(0, 'data');
+        $this->postJson('/api/v1/serials', ['product_id' => $product->id, 'serials' => ['imei1']], $h)->assertOk();
         $unit = $this->getJson('/api/v1/serials', $h)->json('data.0.id');
         $body = ['location_id' => $location->id, 'items' => [['product_id' => $product->id, 'quantity' => 1]]];
         $this->postJson('/api/v1/orders', $body, $h + ['Idempotency-Key' => 'a'])->assertStatus(422);
         $body['items'][0]['serial_ids'] = [$unit];
         $order = $this->postJson('/api/v1/orders', $body, $h + ['Idempotency-Key' => 'b'])->assertCreated()->json('data.id');
         $this->getJson('/api/v1/serials/lookup?serial=IMEI1', $h)->assertOk()->assertJsonPath('data.covered', true);
+        $this->deleteJson("/api/v1/serials/$unit", [], $h)->assertNotFound();   // sold units stay
         $this->postJson("/api/v1/orders/$order/cancel", [], $h)->assertOk();
         $this->getJson('/api/v1/serials', $h)->assertJsonCount(1, 'data');
 

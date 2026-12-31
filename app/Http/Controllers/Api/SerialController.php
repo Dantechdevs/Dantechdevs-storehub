@@ -44,6 +44,15 @@ class SerialController extends Controller
         return ['data' => ['added' => count($serials)]];
     }
 
+    /** Removes a mistyped number. A sold unit keeps its record, and the stock count is not changed. */
+    public function destroy(Request $request, string $id)
+    {
+        Permissions::authorize($request, 'settings.manage');
+        ProductSerial::unsold()->whereKey($id)->firstOrFail()->delete();
+
+        return response()->noContent();
+    }
+
     /** Online and invoice sales that still need a serial. */
     public function pending(Request $request)
     {
