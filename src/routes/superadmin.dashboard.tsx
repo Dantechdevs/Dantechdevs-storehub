@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Blocks, Building2, CreditCard, FileText, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, Receipt, Settings as Cog, Shapes, Smartphone, Users as People } from "lucide-react";
 
 import "@/components/superadmin/superadmin.css";
-import { AuditLogs, Businesses, Industries, Overview, Payments, Plans, Settings, Transactions, Users } from "@/components/superadmin/panels";
+import { AuditLogs, Businesses, Industries, Payments, Plans, Settings, Transactions, Users } from "@/components/superadmin/panels";
+import { Overview } from "@/components/superadmin/Overview";
 import { Announcements, Modules, Support } from "@/components/superadmin/help";
 import { ApiError, authService, describeApiError, getAuthToken, superAdminService } from "@/lib/api";
 import { pageMeta } from "@/lib/seo";
@@ -29,6 +30,7 @@ function SuperAdminPage() {
   const [slim, setSlim] = useState(false);
   const [query, setQuery] = useState("");
   const [sent, setSent] = useState("");
+  const [status, setStatus] = useState("");
 
   // The API enforces access; this only sends other people to the right page.
   useEffect(() => {
@@ -48,14 +50,16 @@ function SuperAdminPage() {
     }
   }
 
+  // Overview takes a prop, so it is rendered separately below.
   const Panel = tabs.find(([name]) => name === tab)![2] as () => React.JSX.Element;
 
-  const go = (name: string) => (setTab(name), setOpen(false), setSent(""));
+  const go = (name: string, only = "") => (setTab(name), setOpen(false), setSent(""), setStatus(only));
 
   return (
     <div className={`sa admin ${slim ? "slim" : ""} ${open ? "open" : ""}`}>
       <aside>
         <div className="brand">{slim ? "SH" : "Dantechdevs StoreHub"}</div>
+        <div className="workspace">Platform workspace<span>Super Admin</span></div>
         {groups.map(([group, items]) => (
           <div key={group} className="flex flex-col gap-1">
             <h4>{group}</h4>
@@ -70,7 +74,7 @@ function SuperAdminPage() {
       <div className="min-w-0">
         <header className="topbar">
           <button aria-label="Toggle menu" onClick={() => (window.innerWidth <= 760 ? setOpen(!open) : setSlim(!slim))}><Menu /></button>
-          <form className="min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); setSent(query); setTab("Businesses"); }}>
+          <form className="min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); setSent(query); setStatus(""); setTab("Businesses"); }}>
             <input className="search w-full" aria-label="Find a business" placeholder="Find a business and press Enter"
               value={query} onChange={(e) => setQuery(e.target.value)} />
           </form>
@@ -81,7 +85,11 @@ function SuperAdminPage() {
         <main>
           <h1>{tab}</h1>
           {error ? <p role="alert" className="suspended">{error}</p> : null}
-          {allowed ? (tab === "Businesses" ? <Businesses key={sent} query={sent} /> : <Panel />) : null}
+          {allowed ? (
+            tab === "Overview" ? <Overview onOpen={go} />
+              : tab === "Businesses" ? <Businesses key={`${sent}|${status}`} query={sent} initialStatus={status} />
+              : <Panel />
+          ) : null}
         </main>
       </div>
     </div>

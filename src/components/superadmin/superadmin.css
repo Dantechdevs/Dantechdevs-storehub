@@ -94,3 +94,34 @@
 
 .sa .settings-form{padding-bottom:16px;border-bottom:1px solid var(--sa-line)}
 .sa .settings-form .save{margin-top:12px;padding:9px 20px;border-radius:10px;font-weight:600;color:#fff;background:var(--sa-violet)}
+
+/* New admin look. Uses the colour tokens in styles.css and stays scoped to Super Admin. */
+.sa.admin{--sa-navy:var(--navy);--sa-violet:var(--primary);--sa-blue:var(--primary)}
+.sa.admin aside{background:var(--navy)}
+.sa.admin aside h4{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--navy-muted);opacity:1}
+.sa.admin .nav{color:var(--navy-muted);font-size:13px;font-weight:500}
+.sa.admin .nav:hover{background:rgb(255 255 255/.08);color:#fff}
+.sa.admin .nav.on{background:var(--primary);color:#fff}
+.sa.admin .workspace{margin:8px 4px 0;padding:12px;border-radius:12px;border:1px solid rgb(255 255 255/.14);background:rgb(255 255 255/.06);font-size:13px;font-weight:600}
+.sa.admin .workspace span{display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--navy-muted)}
+.sa.admin.slim .workspace{display:none}
+.sa.admin .topbar{min-height:68px}
+.sa.admin main{width:100%;max-width:1600px;margin:0 auto}
+.sa.admin .card{box-shadow:var(--shadow-card)}
+.sa.admin .card h2{margin-bottom:2px}
+.sa.admin .note{font-size:12px;margin-bottom:10px}
+.sa.admin .metric{padding:16px;border-radius:14px;border:1px solid var(--sa-line);background:var(--sa-card);box-shadow:var(--shadow-card);font-size:12px}
+.sa.admin .metric strong{display:block;margin-top:10px;font-size:25px;font-weight:800}
+.sa.admin .chip{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,white)}
+.sa.admin .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:16px;border-radius:14px;border:1px solid var(--sa-line);background:var(--sa-card)}
+.sa.admin .strip>div{display:flex;align-items:center;gap:12px;color:var(--primary)}
+.sa.admin .strip span span{display:block;font-size:11px}
+.sa.admin .strip strong{color:var(--sa-ink);font-size:16px}
+.sa.admin .banner{padding:12px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--primary) 20%,white);background:color-mix(in srgb,var(--primary) 7%,white)}
+.sa.admin .link{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--primary)}
+.sa.admin .legend li,.sa.admin .feed li{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+.sa.admin .legend i{width:8px;height:8px;border-radius:50%}
+.sa.admin .legend b{margin-left:auto}
+.sa.admin .feed li{justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--sa-line)}
+.sa.admin .feed b{text-transform:capitalize}
+@media(max-width:900px){.sa.admin .strip{grid-template-columns:repeat(2,minmax(0,1fr))}}

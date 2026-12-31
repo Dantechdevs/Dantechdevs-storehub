@@ -1,8 +1,7 @@
 import { Hammer, Shirt, ShoppingBasket, Smartphone, Sparkles, Sprout, Store, UtensilsCrossed } from "lucide-react";
 import { useCallback, useEffect, useState, type CSSProperties, type DependencyList, type ReactNode, type FormEvent } from "react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { describeApiError, superAdminService, type PlatformOverview } from "@/lib/api";
+import { describeApiError, superAdminService } from "@/lib/api";
 import { api } from "@/lib/api/client";
 import { platformService, type BusinessProfile, type Plan } from "@/lib/api/services/superadmin-platform";
 
@@ -47,59 +46,10 @@ function Pager({ page, last, go }: { page: number; last: number; go: (p: number)
   );
 }
 
-export function Overview() {
-  const { data, error } = useLoad(
-    async () => {
-      const [o, i] = await Promise.all([superAdminService.overview(), platformService.insights()]);
-      return { o: o.data as PlatformOverview, i: i.data };
-    },
-    [],
-  );
-  if (!data) return <State error={error} loading />;
-  const { o, i } = data;
-  const stats: [string, string, string][] = [
-    ["Total businesses", o.businesses.toLocaleString(), "blue"],
-    ["Active businesses", o.active.toLocaleString(), "green"],
-    ["Suspended", o.suspended.toLocaleString(), "red"],
-    ["On trial", i.on_trial.toLocaleString(), "violet"],
-    ["Platform users", o.users.toLocaleString(), "teal"],
-    ["Monthly plan value", ksh(i.monthly_plan_value), "blue"],
-    ["Collected this month", ksh(i.collected_this_month), "green"],
-    [`Unpaid invoices (${i.overdue_invoices} overdue)`, ksh(i.outstanding), "orange"],
-  ];
-  return (
-    <>
-      <div className="stats">
-        {stats.map(([label, value, color]) => (
-          <div key={label} className="stat" style={{ "--c": `var(--sa-${color})` } as React.CSSProperties}>
-            <div>{label}<strong>{value}</strong></div>
-          </div>
-        ))}
-      </div>
-      <div className="mid">
-        {([["businesses", "New businesses, last 6 months"], ["collected", "Subscription money collected (KSh)"]] as const).map(([key, title]) => (
-          <section key={key} className="card">
-            <h2>{title}</h2>
-            <ResponsiveContainer width="100%" height={220}>
-              <ComposedChart data={i.monthly}>
-                <CartesianGrid vertical={false} stroke="var(--sa-line)" />
-                <XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip />
-                {key === "businesses"
-                  ? <Bar dataKey={key} name="Businesses" fill="var(--sa-blue)" radius={3} />
-                  : <Line dataKey={key} name="Collected" stroke="var(--sa-violet)" strokeWidth={2} />}
-              </ComposedChart>
-            </ResponsiveContainer>
-          </section>
-        ))}
-      </div>
-    </>
-  );
-}
-
-export function Businesses({ query = "" }: { query?: string }) {
+export function Businesses({ query = "", initialStatus = "" }: { query?: string; initialStatus?: string }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(query);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(initialStatus);
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const { data, error, setError, reload } = useLoad(() => platformService.businesses(page, search, status), [page, search, status]);
 
