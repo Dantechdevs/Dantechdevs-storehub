@@ -32,6 +32,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
   const [done, setDone] = useState<{ order: Order; change: number; waiting: boolean } | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
   const [picked, setPicked] = useState<Record<string, number>>({});
+  const [rx, setRx] = useState("");
   const key = useRef(crypto.randomUUID());
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [table, setTable] = useState("");
@@ -61,7 +62,8 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
   const unitsOf = (id: string | number) => units.filter((u) => String(u.product_id) === String(id));
   const serialsFor = (id: string | number, n: number) => Array.from({ length: n }, (_, i) => picked[`${id}:${i}`]).filter((v): v is number => !!v);
   const serialsReady = lines.every((l) => unitsOf(l.p.id).length === 0 || new Set(serialsFor(l.p.id, l.n)).size === l.n);
-  const canPay = serialsReady && lines.length > 0 && !busy && (pay === "mpesa" ? /^(\+?254|0)[17][0-9]{8}$/.test(phone) : Number(tendered) >= total);
+  const needsRx = lines.some((l) => l.p.prescription_only);
+  const canPay = (!needsRx || !!rx.trim()) && serialsReady && lines.length > 0 && !busy && (pay === "mpesa" ? /^(\+?254|0)[17][0-9]{8}$/.test(phone) : Number(tendered) >= total);
 
   function setQty(p: Product, n: number) {
     const max = stock[String(p.id)] ?? 0;
@@ -84,7 +86,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
     setBusy(true);
     setError("");
     try {
-      const body = { location_id: location, items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n, serial_ids: serialsFor(l.p.id, l.n) })), ...(customer ? { customer_id: Number(customer) } : {}), ...(table ? { table_id: Number(table), ...(note.trim() ? { kitchen_note: note.trim() } : {}) } : {}), ...(discount ? { coupon_code: discount.code } : {}) };
+      const body = { location_id: location, items: lines.map((l) => ({ product_id: l.p.id, quantity: l.n, serial_ids: serialsFor(l.p.id, l.n) })), ...(customer ? { customer_id: Number(customer) } : {}), ...(table ? { table_id: Number(table), ...(note.trim() ? { kitchen_note: note.trim() } : {}) } : {}), ...(discount ? { coupon_code: discount.code } : {}), ...(needsRx ? { prescription_ref: rx.trim() } : {}) };
       const created = (await orderService.create(body as never, key.current)).data;
       if (pay === "cash") {
         await api.post(`orders/${created.id}/pay-cash`);
@@ -119,7 +121,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
   function reset() {
     key.current = crypto.randomUUID();
     setSent(null); setTable(""); setNote("");
-    setPicked({}); serialService.available().then((r) => setUnits(r.data)).catch(() => {});
+    setRx(""); setPicked({}); serialService.available().then((r) => setUnits(r.data)).catch(() => {});
     setCart({}); setCustomer(""); setCode(""); setDiscount(null); setTendered(""); setPhone(""); setDone(null); setError("");
     onDone();
   }
@@ -212,6 +214,7 @@ export function Pos({ onDone, restaurant = false }: { onDone: () => void; restau
             {table ? <input className={box} aria-label="Kitchen note" maxLength={200} placeholder="Note for the kitchen (optional)" value={note} onChange={(e) => setNote(e.target.value)} /> : null}
           </>
         ) : null}
+        {needsRx ? <input className={box} aria-label="Prescription reference" maxLength={120} placeholder="Prescription: prescriber and number (required)" value={rx} onChange={(e) => setRx(e.target.value)} /> : null}
         <div className="flex gap-2">
           <input className={box} aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value)} />
           <button className={soft} disabled={!code || subtotal === 0} onClick={() => void applyCoupon()}>Apply</button>

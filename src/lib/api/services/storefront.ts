@@ -32,6 +32,7 @@ export interface StoreProduct {
   price: string;
   compare_at_price?: string | null;
   in_stock: boolean;
+  prescription_only?: boolean;
   category_id: number | null;
   image_url?: string | null;
 }

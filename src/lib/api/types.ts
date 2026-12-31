@@ -45,6 +45,8 @@ export interface Product {
   image_url?: string | null;
   /** Set on products that come in sizes or colours. */
   base_name?: string | null;
+  /** Pharmacy: sold only at the till, with a prescription reference. */
+  prescription_only?: boolean;
   variant_of?: Id | null;
   size?: string | null;
   colour?: string | null;

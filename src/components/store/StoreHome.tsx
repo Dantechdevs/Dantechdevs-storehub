@@ -513,12 +513,12 @@ export function ShopCard({
       </p>
       <button
         type="button"
-        disabled={!p.in_stock || busy || locked}
+        disabled={!p.in_stock || p.prescription_only || busy || locked}
         onClick={() => (p.variants?.length ? onOpen() : onAdd(p.id))}
         className={`mt-auto flex w-full items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold transition hover:brightness-110 ${BRAND}`}
       >
         <ShoppingCart className="size-4" />
-        {!p.in_stock ? "Sold out" : p.variants?.length ? (n > 0 ? `Choose options (${n})` : "Choose options") : n > 0 ? `Add more (${n})` : "Add to Cart"}
+        {p.prescription_only ? "Prescription needed" : !p.in_stock ? "Sold out" : p.variants?.length ? (n > 0 ? `Choose options (${n})` : "Choose options") : n > 0 ? `Add more (${n})` : "Add to Cart"}
       </button>
     </article>
   );

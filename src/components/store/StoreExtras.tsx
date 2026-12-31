@@ -126,9 +126,9 @@ export function ProductModal({ p: product, money, inCart, busy, locked, onAdd, o
                   className="ml-auto rounded-xl bg-[var(--brand,#4338ca)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink,#fff)] transition hover:brightness-110">View cart</button>
               </>
             ) : (
-              <button type="button" disabled={!p.in_stock || busy || locked} onClick={() => onAdd(p.id)}
+              <button type="button" disabled={!p.in_stock || product.prescription_only || busy || locked} onClick={() => onAdd(p.id)}
                 className="w-full rounded-xl bg-[var(--brand,#4338ca)] px-4 py-3 text-sm font-semibold text-[var(--brand-ink,#fff)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
-                {p.in_stock ? "Add to cart" : "Out of stock"}
+                {product.prescription_only ? "Prescription needed, buy at the pharmacy" : p.in_stock ? "Add to cart" : "Out of stock"}
               </button>
             )}
           </div>
