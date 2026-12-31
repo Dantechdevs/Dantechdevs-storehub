@@ -91,6 +91,8 @@ Route::prefix('v1')->group(function () {
             require __DIR__.'/tenant_payments.php';
             require __DIR__.'/tenant_restaurant.php';
             require __DIR__.'/tenant_salon.php';
+            Route::get('prescriptions', [\App\Http\Controllers\Api\PrescriptionController::class, 'register']);
+            Route::put('products/{id}/prescription', [\App\Http\Controllers\Api\PrescriptionController::class, 'mark']);
             Route::get('serials', [\App\Http\Controllers\Api\SerialController::class, 'available']);
             Route::get('serials/lookup', [\App\Http\Controllers\Api\SerialController::class, 'lookup']);
             Route::get('serials/pending', [\App\Http\Controllers\Api\SerialController::class, 'pending']);

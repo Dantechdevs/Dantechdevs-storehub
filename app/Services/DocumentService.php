@@ -21,6 +21,9 @@ class DocumentService
             foreach ($data['items'] as $line) {
                 $product = empty($line['product_id']) ? null : Product::findOrFail($line['product_id']);
                 $quantity = round((float) $line['quantity'], 2);
+                if ($product?->prescription_only) {
+                    throw ValidationException::withMessages(['items' => "{$product->name} needs a prescription. Sell it at the till."]);
+                }
                 if ($product && $quantity !== floor($quantity)) {
                     throw ValidationException::withMessages(['items' => "Use a whole number for {$product->name}."]);
                 }

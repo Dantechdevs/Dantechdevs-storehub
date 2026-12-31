@@ -3871,6 +3871,36 @@
                     }
                 }
             }
+        },
+        "/prescriptions": {
+            "get": {
+                "summary": "Register of sales made against a prescription",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/products/{id}/prescription": {
+            "put": {
+                "summary": "Mark a medicine as prescription-only",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
         }
     }
 }

@@ -38,6 +38,14 @@ class OrderService
                 // Fixed product order avoids deadlocks between two large orders.
                 foreach (collect($data['items'])->sortBy('product_id') as $item) {
                     $product = Product::findOrFail($item['product_id']);
+                    // Only a till sale can carry a reference, so the online store can never sell these.
+                    if ($product->prescription_only) {
+                        $ref = trim((string) ($data['prescription_ref'] ?? ''));
+                        if ($ref === '') {
+                            throw ValidationException::withMessages(['items' => "{$product->name} needs a prescription. Buy it at the pharmacy."]);
+                        }
+                        $order->forceFill(['prescription_ref' => $ref])->save();
+                    }
                     $line = (int) round($product->selling_price * 100) * $item['quantity'];
                     $this->stock->move($order->location_id, $product->id, -$item['quantity'],
                         'sale', $userId, $order->order_number);

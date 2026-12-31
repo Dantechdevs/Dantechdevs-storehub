@@ -46,7 +46,7 @@ class StorefrontController
             $page = Product::query()
                 // One card per product: its other sizes and colours travel inside it.
                 ->whereNull('variant_of')
-                ->select(['id', 'name', 'base_name', 'size', 'colour', 'description', 'selling_price', 'category_id', 'image_url', 'compare_at_price'])
+                ->select(['id', 'name', 'base_name', 'size', 'colour', 'description', 'selling_price', 'category_id', 'image_url', 'compare_at_price', 'prescription_only'])
                 ->when($search !== '', function ($q) use ($search) {
                     $like = '%'.addcslashes($search, '%_\\').'%';
                     $q->where(fn ($w) => $w->where('name', 'like', $like)
@@ -79,7 +79,7 @@ class StorefrontController
 
                 return [
                     ...$item($p), 'name' => $p->base_name ?? $p->name, 'description' => $p->description,
-                    'category_id' => $p->category_id,
+                    'category_id' => $p->category_id, 'prescription_only' => $p->prescription_only,
                     'image_url' => $p->image_url ?? $family->firstWhere('image_url', '!=', null)?->image_url,
                     'in_stock' => $family->isEmpty() ? $item($p)['in_stock'] : $options->contains('in_stock', true),
                     'variants' => $options->values(),

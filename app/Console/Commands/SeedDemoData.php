@@ -72,6 +72,12 @@ class SeedDemoData extends Command
             ['Face Scrub', 'SKC-001', 280, 480, 'Skincare'], ['Nail Polish Remover', 'NLC-001', 80, 180, 'Nail care'],
             ['Cuticle Oil', 'NLC-002', 120, 260, 'Nail care'], ['Satin Bonnet', 'ACS-001', 200, 400, 'Accessories'],
         ]],
+        'pharmacy' => ['Afya Pharmacy', [
+            ['Paracetamol 500mg (20)', 'PHM-001', 40, 80, 'Pain relief'], ['Ibuprofen 200mg (20)', 'PHM-002', 70, 130, 'Pain relief'],
+            ['Cough Syrup 100ml', 'PHM-003', 150, 260, 'Cold and flu'], ['Vitamin C 1000mg', 'PHM-004', 250, 420, 'Vitamins'],
+            ['Plasters (40)', 'PHM-005', 60, 120, 'First aid'], ['Antiseptic 250ml', 'PHM-006', 180, 300, 'First aid'],
+            ['Baby Wipes (80)', 'PHM-007', 120, 220, 'Baby care'], ['Amoxicillin 500mg (21)', 'PHM-008', 180, 350, 'Prescription medicines'],
+        ]],
         'general' => ['Mtaani General Store', [
             ['Exercise Book', 'GEN-001', 35, 60, 'Popular'], ['Ballpoint Pen', 'GEN-002', 12, 25, 'Popular'],
             ['Torch', 'GEN-003', 200, 350, 'New arrivals'], ['Umbrella', 'GEN-004', 280, 500, 'New arrivals'],

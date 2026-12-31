@@ -61,6 +61,7 @@ class OrderController
             'items.*.product_id' => ['required', 'integer', 'distinct', $owned('products')],
             'items.*.quantity' => 'required|integer|min:1|max:10000',
             'items.*.serial_ids' => 'array',
+            'prescription_ref' => 'nullable|string|max:120',
             'items.*.serial_ids.*' => 'integer|distinct',
         ]);
         // At the till, a product with recorded units must be sold by serial.

@@ -38,7 +38,9 @@ class StorefrontCartController
 
         return StoreContext::run($slug, function (Business $business) use ($request, $data) {
             $cart = $this->openCart($request);
-            abort_unless(Product::whereKey($data['product_id'])->exists(), 404, 'Product not found.');
+            $product = Product::find($data['product_id']);
+            abort_unless($product, 404, 'Product not found.');
+            abort_if($product->prescription_only, 422, 'This medicine needs a prescription. Buy it at the pharmacy.');
 
             $isNew = ! $cart->items()->where('product_id', $data['product_id'])->exists();
             abort_if($isNew && $cart->items()->count() >= 50, 422, 'A cart can hold up to 50 different products.');
