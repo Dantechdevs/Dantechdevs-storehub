@@ -20,12 +20,12 @@
         .mark { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:linear-gradient(135deg,var(--indigo),var(--purple)); }
         nav a.link { color:#C7D2FE; text-decoration:none; font-weight:600; font-size:15px; }
         nav a.link:hover { color:#fff; }
-        .cols { position:relative; display:grid; gap:48px; grid-template-columns:1.1fr .9fr; align-items:center; padding:48px 0 104px; }
+        .cols { position:relative; display:grid; gap:48px; grid-template-columns:1.1fr .9fr; align-items:center; padding:28px 0 88px; }
         .pill { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); border-radius:99px; padding:7px 15px; font-weight:600; font-size:14px; }
         .dot { width:9px; height:9px; border-radius:50%; background:#34D399; box-shadow:0 0 0 4px rgba(52,211,153,.25); }
-        h1 { font-size:clamp(34px,5vw,56px); line-height:1.08; margin:22px 0 16px; letter-spacing:-.02em; }
+        h1 { font-size:clamp(32px,4vw,46px); line-height:1.08; margin:22px 0 16px; letter-spacing:-.02em; }
         h1 span { background:linear-gradient(90deg,#A5B4FC,#C4B5FD); -webkit-background-clip:text; background-clip:text; color:transparent; }
-        .lead { font-size:18px; color:#C7D2FE; max-width:540px; margin:0 0 28px; }
+        .lead { font-size:17px; color:#C7D2FE; max-width:540px; margin:0 0 28px; }
         .btns { display:flex; flex-wrap:wrap; gap:12px; }
         .btn { display:inline-block; padding:13px 22px; border-radius:11px; font-weight:700; font-size:15px; text-decoration:none; background:linear-gradient(135deg,var(--indigo),var(--purple)); color:#fff; box-shadow:0 10px 24px rgba(79,70,229,.45); }
         .btn:hover { filter:brightness(1.1); }
@@ -48,17 +48,59 @@
         .icon { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:var(--soft); color:var(--indigo); margin-bottom:14px; }
         .card h3 { margin:0 0 6px; font-size:17px; color:var(--navy); }
         .card p { margin:0; color:var(--muted); font-size:14.5px; }
-        table { width:100%; border-collapse:collapse; font-size:14.5px; }
-        th { text-align:left; color:var(--muted); font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; padding:10px 14px; }
-        td { padding:13px 14px; border-top:1px solid var(--line); vertical-align:top; }
         code { background:var(--soft); color:var(--navy); padding:2px 7px; border-radius:6px; font-size:13px; }
-        .scroll { overflow-x:auto; padding:6px; }
         footer { border-top:1px solid var(--line); background:#fff; text-align:center; color:var(--muted); font-size:14px; padding:28px 24px; }
-        @media (max-width:860px) { .cols { grid-template-columns:1fr; padding-bottom:88px; } nav a.link.hide { display:none; } }
+        .base { display:flex; align-items:center; gap:10px; max-width:540px; margin:0 0 20px; padding:8px 8px 8px 14px; border-radius:11px; background:#0B1230; border:1px solid rgba(255,255,255,.15); }
+        .base span { color:#94A3B8; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+        .base code { flex:1; min-width:0; overflow-x:auto; white-space:nowrap; background:none; color:#E0E7FF; padding:0; }
+        .base button { border:0; border-radius:8px; padding:7px 13px; font:700 13px/1 inherit; cursor:pointer; background:var(--indigo); color:#fff; }
+        .tools { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-bottom:14px; }
+        .tools input { flex:1; max-width:460px; min-width:220px; padding:12px 15px; border:1px solid var(--line); border-radius:11px; font:inherit; background:#fff; }
+        .tools input:focus, .btn:focus-visible, summary:focus-visible, .base button:focus-visible { outline:3px solid #A5B4FC; outline-offset:2px; }
+        #found { color:var(--muted); font-size:14px; }
+        #groups { display:grid; gap:10px; }
+        .group { padding:0; overflow:hidden; box-shadow:0 6px 18px rgba(23,37,84,.05); }
+        .group summary { display:flex; align-items:center; gap:10px; padding:14px 20px; cursor:pointer; color:var(--navy); list-style:none; }
+        .group summary::-webkit-details-marker { display:none; }
+        .group summary::after { content:"+"; margin-left:auto; font-size:20px; color:var(--indigo); }
+        .group[open] summary::after { content:"\2212"; }
+        .group summary span { background:var(--soft); color:var(--indigo); border-radius:99px; padding:0 9px; font-size:12.5px; font-weight:700; }
+        .group ul { list-style:none; margin:0; padding:0; }
+        .group li { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 20px; border-top:1px solid var(--line); font-size:14px; }
+        .group li code { overflow-wrap:anywhere; }
+        .verb { width:62px; text-align:center; border-radius:6px; font-size:11.5px; font-weight:800; padding:2px 0; }
+        .get { background:#DCFCE7; color:#166534; } .post { background:#DBEAFE; color:#1E40AF; } .put, .patch { background:#FEF3C7; color:#92400E; } .delete { background:#FEE2E2; color:#991B1B; }
+        .what { color:var(--muted); }
+        .open { margin-left:auto; border:1px solid var(--line); border-radius:99px; padding:0 9px; font-size:12px; color:var(--muted); }
+        [hidden] { display:none !important; }
+        @media (max-width:860px) { .cols { grid-template-columns:minmax(0,1fr); } nav a.link.hide { display:none; } }
     </style>
 </head>
 <body>
-@php $app = config('cors.allowed_origins.0'); @endphp
+@php
+    $app = config('storehub.frontend_url');
+    // The endpoint list comes from the contract, so it cannot fall behind it.
+    $spec = json_decode((string) @file_get_contents(base_path('docs/openapi.json')), true) ?: [];
+    // Whether a login is needed is read from the real routes.
+    $open = [];
+    foreach (app('router')->getRoutes() as $route) {
+        $guarded = collect($route->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_starts_with($m, 'auth'));
+        foreach ($route->methods() as $verb) {
+            $open[$verb.' '.preg_replace('/\{[^}]+\}/', '{}', $route->uri())] = ! $guarded;
+        }
+    }
+    $groups = [];
+    $total = 0;
+    foreach ($spec['paths'] ?? [] as $path => $operations) {
+        foreach ($operations as $method => $op) {
+            if (! in_array($method, ['get', 'post', 'put', 'patch', 'delete'], true)) continue;
+            $key = strtoupper($method).' api/v1'.preg_replace('/\{[^}]+\}/', '{}', $path);
+            $groups[explode('/', ltrim($path, '/'))[0]][] = ['method' => strtoupper($method), 'path' => $path, 'summary' => $op['summary'] ?? '', 'public' => $open[$key] ?? false];
+            $total++;
+        }
+    }
+    ksort($groups);
+@endphp
 <header class="hero">
     <div class="wrap">
         <nav aria-label="Main">
@@ -75,6 +117,7 @@
                 <span class="pill"><span class="dot"></span> API is running</span>
                 <h1>The StoreHub API.<br><span>Your Growth, connected.</span></h1>
                 <p class="lead">Accounts, products, stock, orders and M-Pesa payments for businesses in Kenya, served from one secure API. Your apps connect to it; there is nothing to log in to on this page.</p>
+                <div class="base"><span>Base URL</span><code id="base">{{ url('/api/v1') }}</code><button type="button" id="copy">Copy</button></div>
                 <div class="btns">
                     <a class="btn" href="/openapi.json">Read the API contract</a>
                     @if($app)<a class="btn ghost" href="{{ $app }}">Open the StoreHub app</a>@endif
@@ -112,23 +155,60 @@
             <div class="card"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><h3>Subscriptions</h3><p>14-day free trial, then monthly billing after use, with a grace period.</p></div>
         </div>
 
-        <h2 id="endpoints">Endpoint groups</h2>
-        <p class="sub">Everything lives under <code>/api/v1</code>. The full list is in the API contract.</p>
-        <div class="card scroll">
-            <table>
-                <thead><tr><th>Area</th><th>Paths</th><th>Who</th></tr></thead>
-                <tbody>
-                    <tr><td>Accounts</td><td><code>auth/register</code> <code>auth/login</code> <code>auth/logout</code></td><td>Everyone</td></tr>
-                    <tr><td>Catalogue</td><td><code>products</code> <code>categories</code></td><td>Business staff</td></tr>
-                    <tr><td>Stock</td><td><code>locations</code> <code>inventory</code></td><td>Business staff</td></tr>
-                    <tr><td>Sales</td><td><code>customers</code> <code>orders</code> <code>payments</code></td><td>Business staff</td></tr>
-                    <tr><td>Billing</td><td><code>subscription</code></td><td>Business owners</td></tr>
-                    <tr><td>Platform</td><td><code>superadmin</code></td><td>StoreHub administrators</td></tr>
-                </tbody>
-            </table>
+        <h2 id="endpoints">Endpoints</h2>
+        <p class="sub">{{ $total }} requests under <code>/api/v1</code>, read from the API contract. Open a group or search.</p>
+        <div class="tools">
+            <input id="q" type="search" placeholder="Search, e.g. orders, mpesa, salon" aria-label="Search endpoints" autocomplete="off">
+            <span id="found" aria-live="polite"></span>
         </div>
+        <div id="groups">
+            @foreach($groups as $name => $rows)
+                <details class="card group">
+                    <summary><b>{{ Str::headline($name) }}</b><span>{{ count($rows) }}</span></summary>
+                    <ul>
+                        @foreach($rows as $r)
+                            <li data-find="{{ Str::lower($name.' '.$r['method'].' '.$r['path'].' '.$r['summary']) }}">
+                                <span class="verb {{ Str::lower($r['method']) }}">{{ $r['method'] }}</span>
+                                <code>{{ $r['path'] }}</code>
+                                <span class="what">{{ $r['summary'] }}</span>
+                                @if($r['public'])<span class="open">No login</span>@endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endforeach
+        </div>
+        <p id="none" class="sub" hidden>No endpoint matches that search.</p>
     </div>
 </main>
 <footer>&copy; {{ date('Y') }} Dantechdevs Developers &middot; Your Business. Your Online Store. Your Growth.</footer>
+<script>
+(function () {
+    var q = document.getElementById('q'), found = document.getElementById('found'), none = document.getElementById('none');
+    q.addEventListener('input', function () {
+        var term = q.value.trim().toLowerCase(), total = 0;
+        document.querySelectorAll('.group').forEach(function (group) {
+            var shown = 0;
+            group.querySelectorAll('li').forEach(function (row) {
+                row.hidden = term !== '' && row.dataset.find.indexOf(term) === -1;
+                if (!row.hidden) shown++;
+            });
+            group.hidden = shown === 0;
+            group.open = term !== '' && shown > 0;
+            total += shown;
+        });
+        found.textContent = term ? total + ' found' : '';
+        none.hidden = total > 0;
+    });
+    var copy = document.getElementById('copy');
+    copy.addEventListener('click', function () {
+        if (!navigator.clipboard) { copy.textContent = 'Select and copy'; return; }
+        navigator.clipboard.writeText(document.getElementById('base').textContent).then(function () {
+            copy.textContent = 'Copied';
+            setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
+        });
+    });
+})();
+</script>
 </body>
 </html>
