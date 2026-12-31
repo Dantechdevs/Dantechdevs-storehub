@@ -1,5 +1,7 @@
-import { Hammer, Shirt, ShoppingBasket, Smartphone, Sparkles, Sprout, Store, UtensilsCrossed } from "lucide-react";
+import { CreditCard, Hammer, Layers3, ShieldCheck, Shirt, ShoppingBasket, Smartphone, Sparkles, Sprout, Store, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type CSSProperties, type DependencyList, type ReactNode, type FormEvent } from "react";
+
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { describeApiError, superAdminService } from "@/lib/api";
 import { api } from "@/lib/api/client";
@@ -208,19 +210,17 @@ export function Plans() {
       <div className="cards">
         {data?.data.map((p) => (
           <form key={p.id} className="card flex flex-col gap-3" onSubmit={(e) => void save(e, p)}>
+            <Layers3 className="text-violet-600" />
             <h2>{p.name}</h2>
             <p className="text-3xl font-bold">{ksh(p.price)}<span className="muted text-sm"> / month</span></p>
             <ul>{(p.features ?? []).map((f) => <li key={f}>✓ {f}</li>)}<li>✓ {p.ai_monthly_limit} AI requests a month</li></ul>
-            <details>
-              <summary>Edit plan</summary>
-              <div className="mt-2 grid gap-2">
+              <div className="mt-2 grid gap-3">
                 <label>Name <input className={`${field} w-full`} name="name" defaultValue={p.name} required /></label>
                 <label>Price (KES) <input className={`${field} w-full`} name="price" type="number" min="0" step="0.01" defaultValue={p.price} required /></label>
                 <label>AI requests a month <input className={`${field} w-full`} name="ai" type="number" min="0" defaultValue={p.ai_monthly_limit} required /></label>
                 <label>Features, one per line <textarea className={`${field} w-full`} name="features" rows={5} defaultValue={(p.features ?? []).join("\n")} /></label>
-                <button className={button}>Save changes</button>
+                <button className={button}>Save {p.name} plan</button>
               </div>
-            </details>
           </form>
         ))}
       </div>
@@ -232,6 +232,8 @@ export function Payments() {
   const [page, setPage] = useState(1);
   const { data, error } = useLoad(() => platformService.payments(page), [page]);
   return (
+    <>
+      <Summary items={[["Payment scope", "Platform subscriptions", CreditCard], ["Currency", "Kenyan shilling, KES", Layers3], ["Records", data ? String(data.meta.total) : "…", Smartphone]]} />
     <section className="card">
       <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
       {data?.data.length ? (
@@ -246,6 +248,11 @@ export function Payments() {
       ) : null}
       {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
     </section>
+      <section className="card">
+        <h2>Kenyan payment options</h2>
+        <div className="chips"><span>M-Pesa STK Push</span><span>Till Number (planned)</span><span>Paybill (planned)</span><span>Card (planned)</span></div>
+      </section>
+    </>
   );
 }
 
@@ -254,19 +261,77 @@ export function AuditLogs() {
   const { data, error } = useLoad(() => platformService.auditLogs(page), [page]);
   return (
     <section className="card">
+      <h2>Activity log</h2>
+      <p className="muted note">The platform audit trail</p>
       <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
-      {data?.data.length ? (
-        <table>
-          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Business ID</th></tr></thead>
-          <tbody>
-            {data.data.map((a) => (
-              <tr key={a.id}><td>{new Date(a.created_at).toLocaleString("en-KE")}</td><td>{a.user?.name ?? "System"}</td><td><span className="pill plain">{a.action.replace(/[._]/g, " ")}</span></td><td>{a.business_id ?? "—"}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
+      <ul className="log">
+        {data?.data.map((a) => (
+          <li key={a.id}>
+            <ShieldCheck size={22} />
+            <div>
+              <b>{a.action.replace(/[._]/g, " ")}</b>
+              <span className="muted">{a.user?.name ?? "System"}{a.business_id ? `, business ${a.business_id}` : ""}</span>
+            </div>
+            <time className="muted">{new Date(a.created_at).toLocaleString("en-KE")}</time>
+          </li>
+        ))}
+      </ul>
       {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
     </section>
+  );
+}
+
+const SLICES = ["var(--primary)", "var(--purple)", "var(--success)", "var(--warning)"];
+
+export function Reports() {
+  const { data, error } = useLoad(async () => {
+    const [i, t] = await Promise.all([platformService.insights(), platformService.industries()]);
+    return { i: i.data, t: t.data.filter((x) => x.businesses > 0).sort((a, b) => b.businesses - a.businesses) };
+  }, []);
+  if (!data) return <State error={error} loading />;
+  const slices = [...data.t.slice(0, 3), ...(data.t.length > 3 ? [{ label: "Other industries", businesses: data.t.slice(3).reduce((n, x) => n + x.businesses, 0) }] : [])];
+  return (
+    <>
+      <div className="mid">
+        <section className="card">
+          <h2>Platform revenue</h2>
+          <p className="muted note">Subscription money collected, KSh</p>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={data.i.monthly}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 5" />
+              <XAxis dataKey="month" /><YAxis /><Tooltip />
+              <Area dataKey="collected" name="Collected" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.12} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </section>
+        <section className="card">
+          <h2>Businesses by industry</h2>
+          <ResponsiveContainer width="100%" height={180}>
+            <PieChart>
+              <Pie data={slices} dataKey="businesses" nameKey="label" innerRadius={55} outerRadius={76} stroke="none">
+                {slices.map((x, n) => <Cell key={x.label} fill={SLICES[n]} />)}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+          <ul className="legend">{slices.map((x, n) => <li key={x.label}><i style={{ background: SLICES[n] }} />{x.label}<b>{x.businesses}</b></li>)}</ul>
+        </section>
+      </div>
+      <section className="card">
+        <h2>Reporting scope</h2>
+        <p className="muted">Platform reports cover businesses, industries and StoreHub subscription money. Each business has its own sales reports.</p>
+      </section>
+    </>
+  );
+}
+
+function Summary({ items }: { items: [string, string, LucideIcon][] }) {
+  return (
+    <div className="summary">
+      {items.map(([label, value, Icon]) => (
+        <section key={label} className="card"><Icon size={20} /><p className="muted note">{label}</p><b>{value}</b></section>
+      ))}
+    </div>
   );
 }
 
@@ -356,12 +421,15 @@ export function Transactions() {
   const [page, setPage] = useState(1);
   const { data, error } = useLoad(() => platformService.transactions(page), [page]);
   return (
+    <>
+      <Summary items={[["Payment scope", "Shoppers paying businesses", CreditCard], ["Currency", "Kenyan shilling, KES", Layers3], ["Records", data ? String(data.meta.total) : "…", Smartphone]]} />
     <section className="card">
       <State error={error} loading={!data && !error} empty={data?.data.length === 0} />
       {data?.data.length ? <Table head={["Date", "Business", "Phone", "Amount", "Status", "Receipt"]}
         rows={data.data.map((t) => [date(t.created_at), t.business, t.phone, ksh(t.amount), badge(t.status), t.receipt ?? "—"])} /> : null}
       {data ? <Pager page={page} last={data.meta.last_page} go={setPage} /> : null}
     </section>
+    </>
   );
 }
 
@@ -373,7 +441,10 @@ export function Settings() {
     event.preventDefault();
     setSaved(false);
     try {
-      await api.post("superadmin/billing-settings", Object.fromEntries(new FormData(event.currentTarget)));
+      const form = new FormData(event.currentTarget);
+      const body: Record<string, unknown> = Object.fromEntries(form);
+      if (form.has("platform_name")) body["tax_draft"] = form.has("tax_draft");
+      await api.post("superadmin/billing-settings", body);
       await reload();
       setSaved(true);
     } catch (e) {
@@ -396,6 +467,20 @@ export function Settings() {
             ))}
           </div>
           <button className="save">Save changes</button>
+          {saved ? <span role="status" className="active"> Saved.</span> : null}
+        </form>
+      ) : null}
+      {data ? (
+        <form className="settings-form mt-4" onSubmit={(e) => void save(e)} onChange={() => setSaved(false)}>
+          <h2>Platform configuration</h2>
+          <div className="tiles">
+            {([["platform_name", "Platform name", "Dantechdevs StoreHub", "text"], ["country", "Default country", "Kenya", "text"], ["currency", "Default currency", "KES", "text"], ["support_email", "Support email", "", "email"]] as const).map(([name, label, fallback, type]) => (
+              <label key={name}>{label}<input name={name} type={type} defaultValue={data.profile[name] ?? fallback} required /></label>
+            ))}
+          </div>
+          {editable.map(([name, label]) => <input key={name} type="hidden" name={name} value={String(values[label] ?? "")} />)}
+          <label className="check"><input type="checkbox" name="tax_draft" value="1" defaultChecked={data.profile["tax_draft"] === "1"} />Tax configuration draft (KRA eTIMS is not connected)</label>
+          <button className="save">Save settings</button>
           {saved ? <span role="status" className="active"> Saved.</span> : null}
         </form>
       ) : null}

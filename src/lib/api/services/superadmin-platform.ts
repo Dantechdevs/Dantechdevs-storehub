@@ -42,6 +42,6 @@ export const platformService = {
   industries: () => api.get<{ data: { key: string; label: string; categories: string[]; hub: string | null; businesses: number }[] }>("superadmin/industries"),
   users: (page: number) => getList<{ id: number; name: string; email: string; is_super_admin: number; businesses: number; created_at: string }>("superadmin/users", { page }),
   transactions: (page: number) => getList<PlatformPayment & { phone: string }>("superadmin/transactions", { page }),
-  settings: () => api.get<{ data: Record<string, string | number> }>("superadmin/settings"),
+  settings: () => api.get<{ data: Record<string, string | number>; profile: Record<string, string> }>("superadmin/settings"),
   auditLogs: (page: number) => getList<AuditEntry>("superadmin/audit-logs", { page }),
 };

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { describeApiError } from "@/lib/api";
 import { helpService, type Announcement, type Module, type Ticket } from "@/lib/api/services/help";
 
-const field = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
-const button = "rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white";
+const field = "field";
+const button = "primary";
 
 function useList<T>(get: () => Promise<{ data: T[] }>) {
   const [rows, setRows] = useState<T[] | null>(null);
@@ -36,6 +37,12 @@ const submit = (send: (values: Record<string, string>) => Promise<boolean>) => a
   if (await send(Object.fromEntries(new FormData(form)) as Record<string, string>)) form.reset();
 };
 
+const ABOUT: Record<string, string> = {
+  "marketing.manage": "Coupons and promotions for each store.",
+  "ai.use": "AI sales, marketing and stock help.",
+  "reports.view": "Sales, profit and stock reports.",
+};
+
 export function Modules() {
   const { rows, act, status } = useList<Module>(helpService.adminModules);
   return (
@@ -45,7 +52,7 @@ export function Modules() {
       <div className="cards">
         {rows.map((m) => (
           <section key={m.key} className="card module flex items-center justify-between gap-3">
-            <div><h2>{m.label}</h2><p className={m.enabled ? "active" : "suspended"}>{m.enabled ? "On" : "Off"}</p></div>
+            <div><h2>{m.label}</h2><p className="muted note">{ABOUT[m.key]}</p><p className={m.enabled ? "active" : "suspended"}>{m.enabled ? "On" : "Off"}</p></div>
             <button type="button" role="switch" aria-checked={m.enabled} aria-label={m.label} className="switch" onClick={() => (!m.enabled || window.confirm(`Switch off ${m.label} for everyone?`)) && void act(() => helpService.setModule(m.key, !m.enabled))}>
               <span />
             </button>
@@ -60,9 +67,11 @@ export function Announcements() {
   const { rows, act, status } = useList<Announcement>(helpService.adminAnnouncements);
   return (
     <>
-      <form className="card grid gap-3" onSubmit={submit((v) => act(() => helpService.publish({ title: v["title"]!, body: v["body"]! })))}>
-        <input className={field} name="title" placeholder="Title" maxLength={120} required />
-        <textarea className={field} name="body" placeholder="Message to all businesses" rows={3} maxLength={2000} required />
+      <form className="card grid gap-3" onSubmit={submit((v) => act(() => helpService.publish({ title: v["title"]!, body: v["body"]!, audience: v["audience"]! })))}>
+        <h2>Prepare an announcement</h2>
+        <label>Title<input className={field} name="title" placeholder="What’s new on StoreHub?" maxLength={120} required /></label>
+        <label>Message<textarea className={field} name="body" placeholder="Write your update…" rows={6} maxLength={2000} required /></label>
+        <label>Audience<select className={field} name="audience"><option value="all">All businesses</option><option value="active">Active businesses</option><option value="pending">Pending businesses</option></select></label>
         <button className={`${button} justify-self-start`}>Publish</button>
       </form>
       {status}
@@ -78,21 +87,35 @@ export function Announcements() {
 
 export function Support() {
   const { rows, act, status } = useList<Ticket>(helpService.adminTickets);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const t = rows.find((x) => x.id === openId);
   return (
     <>
       {status}
-      {rows.map((t) => (
-        <article key={t.id} className="card">
-          <div className="row"><h2>{t.subject}</h2><span className="tag">{t.status}</span></div>
-          <p className="muted">{t.business}</p>
-          <p>{t.message}</p>
-          <form className="mt-3 grid gap-2" onSubmit={submit((v) => act(() => helpService.reply(t.id, v["reply"]!)))}>
-            {t.reply ? <p className="active">Your reply: {t.reply}</p> : null}
-            <textarea className={field} name="reply" placeholder="Write a reply" rows={2} required />
-            <button className={`${button} justify-self-start`}>Send reply</button>
-          </form>
-        </article>
-      ))}
+      <div className="cards">
+        {rows.map((x) => (
+          <article key={x.id} className="card">
+            <span className="pill">{x.status}</span>
+            <h2 className="mt-3">{x.subject}</h2>
+            <p className="muted note">{x.business}</p>
+            <button type="button" className="outline" onClick={() => setOpenId(x.id)}>Open ticket</button>
+          </article>
+        ))}
+      </div>
+      <Dialog open={Boolean(t)} onOpenChange={(open) => !open && setOpenId(null)}>
+        <DialogContent>
+          <DialogTitle>{t?.subject}</DialogTitle>
+          <DialogDescription>{t?.business}</DialogDescription>
+          <p className="text-sm">{t?.message}</p>
+          {t?.reply ? <p className="text-sm font-medium">Your reply: {t.reply}</p> : null}
+          {t ? (
+            <form className="grid gap-2" onSubmit={submit(async (v) => { const ok = await act(() => helpService.reply(t.id, v["reply"]!)); if (ok) setOpenId(null); return ok; })}>
+              <textarea className="w-full rounded-lg border p-3 text-sm" name="reply" placeholder="Write a reply…" rows={3} required />
+              <button className="justify-self-start rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Send reply</button>
+            </form>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

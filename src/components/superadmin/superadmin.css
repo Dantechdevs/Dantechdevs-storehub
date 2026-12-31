@@ -125,3 +125,54 @@
 .sa.admin .feed li{justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--sa-line)}
 .sa.admin .feed b{text-transform:capitalize}
 @media(max-width:900px){.sa.admin .strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Design pass: header, page titles, cards, forms and tables on every Super Admin page. */
+.sa.admin{--sa-bg:var(--background);--sa-line:var(--border);--sa-ink:var(--foreground);--sa-muted:var(--muted-foreground);grid-template-columns:248px minmax(0,1fr)}
+.sa.admin aside{padding:24px 12px}
+.sa.admin .brand{padding:0 12px 16px}
+.sa.admin .workspace{display:flex;gap:12px;align-items:center;margin:0 4px 4px}
+.sa.admin.slim .workspace,.sa.admin.slim .motto{display:none}
+.sa.admin .nav{flex:none;padding:10px 12px}
+.sa.admin .count{margin-left:auto;padding:0 7px;border-radius:6px;font-size:11px;background:rgb(255 255 255/.14)}
+.sa.admin .motto{display:flex;flex-direction:column;gap:6px;margin:24px 4px 0;padding:14px;border-radius:12px;border:1px solid rgb(255 255 255/.14);font-size:11px;color:var(--navy-muted)}
+.sa.admin .motto b{color:#fff;font-size:12px}
+.sa.admin .topbar{min-height:76px;gap:16px}
+.sa.admin .crumbs{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-foreground);margin-right:auto;white-space:nowrap}
+.sa.admin .crumbs b{color:var(--foreground)}
+.sa.admin .find{display:flex;align-items:center;gap:8px;width:260px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--background);color:var(--muted-foreground)}
+.sa.admin .find input{min-width:0;flex:1;background:transparent;outline:none;color:var(--foreground);font-size:13px}
+.sa.admin .find:focus-within{border-color:var(--primary)}
+.sa.admin .bell{position:relative}.sa.admin .bell i{position:absolute;top:0;right:0;width:7px;height:7px;border-radius:50%;background:var(--warning)}
+.sa.admin .avatar{color:var(--primary);background:var(--secondary);font-size:12px}
+.sa.admin .who{font-size:12px;font-weight:600;line-height:1.3}.sa.admin .who small{display:block;font-weight:400;color:var(--muted-foreground)}
+.sa.admin main{padding:28px;gap:20px}
+.sa.admin h1{font-size:28px;font-weight:800;font-family:var(--font-display)}
+.sa.admin .page-head{display:flex;align-items:center;gap:14px}
+.sa.admin .page-head>span{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--primary)}
+.sa.admin .card,.sa.admin .cards>.card{border-radius:16px;padding:22px;box-shadow:var(--shadow-card)}
+.sa.admin .card h2{font-size:15px}
+.sa.admin label{display:grid;gap:6px;font-size:13px;font-weight:500}
+.sa.admin input:not([type=checkbox]):not(.search),.sa.admin select,.sa.admin textarea{border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--card);color:var(--foreground);font-weight:400}
+.sa.admin .find input:not([type=checkbox]){border:0;padding:0;background:transparent;outline:none}
+.sa.admin .field{width:100%}
+.sa.admin .search{border-radius:12px}
+.sa.admin :is(input,select,textarea,button):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.sa.admin .primary,.sa.admin .settings-form .save{justify-self:start;padding:10px 20px;border-radius:10px;font-weight:600;font-size:13px;color:#fff;background:var(--primary)}
+.sa.admin td button{border-radius:8px}
+.sa.admin table th{background:var(--muted);padding:10px;font-size:11px}
+.sa.admin table td{padding:14px 10px}
+.sa.admin .tiles>div{background:var(--card);border-radius:14px;box-shadow:var(--shadow-card)}
+.sa.admin .log li{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--border)}
+.sa.admin .log svg{flex:none;color:var(--primary)}
+.sa.admin .log div{margin-right:auto}.sa.admin .log b{display:block;text-transform:capitalize}.sa.admin .log span,.sa.admin .log time{font-size:12px}
+@media(max-width:1100px){.sa.admin .who,.sa.admin .crumbs{display:none}.sa.admin .find{margin-right:auto;flex:1}}
+@media(max-width:760px){.sa.admin,.sa.admin.slim{grid-template-columns:minmax(0,1fr)}.sa.admin main{padding:16px}.sa.admin .avatar{display:none}}
+.sa.admin .summary{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.sa.admin .summary svg{color:var(--primary)}.sa.admin .summary p{margin:10px 0 4px}
+.sa.admin .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sa.admin .chips span{padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px}
+.sa.admin .outline{margin-top:12px;padding:7px 14px;border:1px solid var(--border);border-radius:10px;font-size:12px;font-weight:600}
+.sa.admin .check{display:flex;align-items:center;gap:10px;margin-top:14px}
+.sa.admin .settings-form .tiles>div,.sa.admin .settings-form .tiles>label{box-shadow:none}
+.sa.admin .cards>form.card{border-top-width:1px;border-top-color:var(--border)}
+.sa.admin .cards>form.card h2{color:var(--foreground);text-transform:none;letter-spacing:0;font-size:18px}
+.sa.admin .hub{border-top-width:1px;border-top-color:var(--border)}
