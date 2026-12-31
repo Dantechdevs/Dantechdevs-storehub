@@ -10,5 +10,6 @@ export const serialService = {
   assign: (body: { type: string; id: number; product_id: number; serial_ids: number[] }) => api.post("serials/assign", body),
   available: () => api.get<{ data: Unit[] }>("serials"),
   add: (body: { product_id: number; serials: string[]; warranty_months?: number }) => api.post<{ data: { added: number } }>("serials", body),
+  remove: (id: number) => api.delete<void>(`serials/${id}`),
   lookup: (serial: string) => api.get<{ data: Lookup }>(`serials/lookup?serial=${encodeURIComponent(serial)}`),
 };

@@ -32,6 +32,16 @@ export function Serials({ canManage }: { canManage: boolean }) {
     refresh();
   }
 
+  async function remove(u: Unit) {
+    if (!window.confirm(`Remove ${u.serial}?`)) return;
+    setMessage("");
+    try {
+      await serialService.remove(u.id);
+      setMessage(`${u.serial} removed.`);
+    } catch (e) { setMessage(describeApiError(e)); }
+    refresh();
+  }
+
   useEffect(() => {
     refresh();
     getAll<Product>("products").then(setProducts).catch((e) => setMessage(describeApiError(e)));
@@ -76,6 +86,19 @@ export function Serials({ canManage }: { canManage: boolean }) {
           <input className={box} type="number" min="0" max="120" aria-label="Warranty months" placeholder="Warranty months (blank keeps current)" value={months} onChange={(e) => setMonths(e.target.value)} />
           <textarea className={box} rows={5} aria-label="Serials" placeholder="One serial or IMEI per line" value={text} onChange={(e) => setText(e.target.value)} />
           <button className={main} disabled={!product} onClick={() => void save()}>Save</button>
+        </section>
+      ) : null}
+      {canManage && units.length > 0 ? (
+        <section className="card space-y-2 lg:col-span-2">
+          <h2>Unsold serials</h2>
+          <div className="max-h-72 space-y-2 overflow-y-auto">
+            {units.map((u) => (
+              <p key={u.id} className="row">
+                <span>{u.serial} · {products.find((p) => Number(p.id) === u.product_id)?.name ?? "Product"}</span>
+                <button type="button" className="rounded-lg border border-slate-300 px-3 py-1 text-sm" onClick={() => void remove(u)}>Remove</button>
+              </p>
+            ))}
+          </div>
         </section>
       ) : null}
       {waiting.length > 0 ? (
