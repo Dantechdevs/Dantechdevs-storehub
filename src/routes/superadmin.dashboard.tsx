@@ -53,7 +53,7 @@ function SuperAdminPage() {
   // Overview takes a prop, so it is rendered separately below.
   const Panel = tabs.find(([name]) => name === tab)![2] as () => React.JSX.Element;
 
-  const go = (name: string, only = "") => (setTab(name), setOpen(false), setSent(""), setStatus(only));
+  const go = (name: string, only = "", find = "") => (setTab(name), setOpen(false), setSent(find), setStatus(only));
 
   return (
     <div className={`sa admin ${slim ? "slim" : ""} ${open ? "open" : ""}`}>

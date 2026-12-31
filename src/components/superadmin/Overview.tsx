@@ -54,9 +54,10 @@ function Panel({ title, note, action, children }: { title: string; note: string;
   );
 }
 
-export function Overview({ onOpen }: { onOpen: (tab: string, status?: string) => void }) {
+export function Overview({ onOpen }: { onOpen: (tab: string, status?: string, search?: string) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  const [months, setMonths] = useState(6);
   useEffect(() => {
     loadOverview().then(setData, (e) => setError(describeApiError(e)));
   }, []);
@@ -64,7 +65,10 @@ export function Overview({ onOpen }: { onOpen: (tab: string, status?: string) =>
   if (error) return <p role="alert" className="suspended">{error}</p>;
   if (!data) return <p role="status" className="muted">Loading…</p>;
   const { o, i, recent, pending, industries, activity } = data;
-  const total = industries.reduce((sum, t) => sum + t.businesses, 0);
+  const chosen = industries.reduce((sum, t) => sum + t.businesses, 0);
+  // Businesses with no industry, so the chart adds up to every business.
+  const unassigned = Math.max(0, o.businesses - chosen);
+  const slices = unassigned ? [...industries, { label: "Other or not chosen", businesses: unassigned }] : industries;
 
   const metrics = [
     ["Registered businesses", o.businesses.toLocaleString(), Building2],
@@ -120,9 +124,21 @@ export function Overview({ onOpen }: { onOpen: (tab: string, status?: string) =>
       ) : null}
 
       <div className="mid">
-        <Panel title="Subscription money collected" note="Last 6 months, KSh">
+        <Panel
+          title="Subscription money collected"
+          note={`Last ${months} months, KSh`}
+          action={
+            <div className="tabs" role="group" aria-label="Period">
+              {[6, 3].map((n) => (
+                <button key={n} type="button" aria-pressed={months === n} className={months === n ? "on" : ""} onClick={() => setMonths(n)}>
+                  {n} months
+                </button>
+              ))}
+            </div>
+          }
+        >
           <ResponsiveContainer width="100%" height={240}>
-            <AreaChart data={i.monthly}>
+            <AreaChart data={i.monthly.slice(-months)}>
               <CartesianGrid vertical={false} stroke="var(--sa-line)" strokeDasharray="4 5" />
               <XAxis dataKey="month" axisLine={false} tickLine={false} />
               <YAxis axisLine={false} tickLine={false} />
@@ -131,17 +147,17 @@ export function Overview({ onOpen }: { onOpen: (tab: string, status?: string) =>
             </AreaChart>
           </ResponsiveContainer>
         </Panel>
-        <Panel title="Businesses by industry" note={total ? `${total} with an industry set` : "None set yet"}>
+        <Panel title="Businesses by industry" note={`${o.businesses} in total`}>
           <ResponsiveContainer width="100%" height={170}>
             <PieChart>
-              <Pie data={industries} dataKey="businesses" nameKey="label" innerRadius={52} outerRadius={74} paddingAngle={3} stroke="none">
-                {industries.map((t, n) => <Cell key={t.label} fill={SLICES[n % SLICES.length]} />)}
+              <Pie data={slices} dataKey="businesses" nameKey="label" innerRadius={52} outerRadius={74} paddingAngle={3} stroke="none">
+                {slices.map((t, n) => <Cell key={t.label} fill={SLICES[n % SLICES.length]} />)}
               </Pie>
               <Tooltip />
             </PieChart>
           </ResponsiveContainer>
           <ul className="legend">
-            {industries.map((t, n) => (
+            {slices.map((t, n) => (
               <li key={t.label}>
                 <i style={{ background: SLICES[n % SLICES.length] }} />
                 <span className="muted">{t.label}</span>
@@ -159,7 +175,7 @@ export function Overview({ onOpen }: { onOpen: (tab: string, status?: string) =>
             <tbody>
               {recent.map((b) => (
                 <tr key={b.id}>
-                  <td><strong>{b.name}</strong></td>
+                  <td><button type="button" className="link" onClick={() => onOpen("Businesses", "", b.name)}>{b.name}</button></td>
                   <td className="muted">{date(b.created_at)}</td>
                   <td><span className={`pill ${b.status}`}>{b.status}</span></td>
                 </tr>
